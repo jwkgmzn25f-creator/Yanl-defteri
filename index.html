@@ -977,7 +977,7 @@ function say(t,my){if(!t)return wait(500);
 function hush(){gemStop();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(x){}try{if(TB.tts)TB.tts.stop()}catch(x){}}
 use("tts").then(function(t){if(t){TB.tts=t;var w="";try{w=localStorage.getItem("yd-ses")||""}catch(x){}TB.claude=w===""||w==="__claude";if(TB.ov)tbUi()}});
 /* ---------- Gemini doğal ses: bir anlatımın tüm sesi tek istekte, cihazda saklanır ---------- */
-var GEM={key:"",voice:"Kore",models:["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview"],ctx:null,src:null,cur:null,busy:false,err:""};
+var GEM={key:"",voice:"Kore",models:["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview","gemini-2.5-pro-preview-tts"],ctx:null,src:null,cur:null,busy:false,err:""};
 try{GEM.key=localStorage.getItem("yd-gem-key")||"";GEM.voice=localStorage.getItem("yd-gem-voice")||"Kore"}catch(x){}
 var GEM_VOICES=[["Kore","Kore (sıcak kadın öğretmen)"],["Aoede","Aoede (akıcı, enerjik kadın)"],["Leda","Leda (yumuşak kadın)"],["Puck","Puck (samimi erkek)"],["Charon","Charon (sakin erkek)"],["Fenrir","Fenrir (net erkek)"]];
 function gemOn(){return !!GEM.key&&TB.voiceOn&&TB.gem!==false}
@@ -1021,6 +1021,11 @@ function b64ToPcm(b64){var bin=atob(b64),n=bin.length>>1,out=new Float32Array(n)
 /* Gemini çağrısı: önce bilinen modeller, kapanmışsa anahtarın eriştiği listeden uygun model otomatik seçilir */
 var GAPI="https://generativelanguage.googleapis.com/v1beta/";
 var GDEF={tts:GEM.models.slice()};
+function gemDay(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"})}catch(x){return new Date().toISOString().slice(0,10)}} // Google günlük kotayı Pasifik saatiyle gece yarısı yeniler
+var gemOut={};try{gemOut=JSON.parse(localStorage.getItem("yd-gem-out"))||{}}catch(x){}
+function gemSpent(m){gemOut[m]=gemDay();try{localStorage.setItem("yd-gem-out",JSON.stringify(gemOut))}catch(x){}}
+function gemLow(){var d=gemDay();return Object.keys(gemOut).some(function(k){return gemOut[k]===d})} // bugün bir modelin kotası bittiyse kota idareli kullanılır
+function gemNote(t){try{if(TB.cap&&!TB.playing)tbCap(t)}catch(x){}}
 var GFIND={tts:[/tts/,/^$/]};
 var gemOk={},gemAll=null;try{gemOk=JSON.parse(localStorage.getItem("yd-gem-models"))||{}}catch(x){}
 function gemVer(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?+m[1]:0}
@@ -1028,9 +1033,9 @@ function gemList(){if(gemAll)return Promise.resolve(gemAll);
   return fetch(GAPI+"models?pageSize=1000&key="+encodeURIComponent(GEM.key)).then(function(r){return r.ok?r.json():{}}).then(function(j){
     gemAll=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(m){return String(m.name).replace(/^models\//,"")});return gemAll},function(){return []})}
 function gemCall(kind,body,signal){
-  var tried={},listed=false,extra=[];
-  function next(){var c=[gemOk[kind]].concat(GDEF[kind],extra).filter(function(m){return m&&!tried[m]})[0];
-    if(c)return tryModel(c);if(listed)return Promise.reject({code:"no_model"});listed=true;
+  var tried={},listed=false,extra=[],quota=false,waits=0,d0=gemDay();
+  function next(){var c=[gemOk[kind]].concat(GDEF[kind],extra).filter(function(m){return m&&!tried[m]&&gemOut[m]!==d0})[0]; // bugün kotası biten modeli hiç deneme
+    if(c)return tryModel(c);if(listed)return Promise.reject({code:quota||Object.keys(gemOut).length&&gemLow()?"quota":"no_model"});listed=true;
     return gemList().then(function(all){var f=GFIND[kind];
       extra=all.filter(function(n){return f[0].test(n)&&!f[1].test(n)}).sort(function(a,b){return gemVer(b)-gemVer(a)||(/preview|exp/.test(a)?1:0)-(/preview|exp/.test(b)?1:0)});return next()})}
   function tryModel(m){tried[m]=1;
@@ -1039,7 +1044,10 @@ function gemCall(kind,body,signal){
     .then(function(r){if(r.ok)return r.json().then(function(j){if(gemOk[kind]!==m){gemOk[kind]=m;try{localStorage.setItem("yd-gem-models",JSON.stringify(gemOk))}catch(x){}}return j});
       return r.text().then(function(t){
         if(r.status===404||(r.status===400&&/not found|not supported|unsupported|is not available|does not support/i.test(t)&&!/api key/i.test(t))){if(gemOk[kind]===m)delete gemOk[kind];return next()}
-        if(r.status===429)throw {code:"quota"};
+        if(r.status===429){var perDay=/PerDay|per.day|daily/i.test(t),rd=/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(t),sec=rd?+rd[1]:0;
+          if(!perDay&&sec>0&&sec<=45&&waits<2){waits++;gemNote("Gemini dakika sınırına takıldı, "+Math.ceil(sec)+" sn sonra otomatik tekrar deneniyor…"); // dakikalık sınır: bekle, tekrar dene
+            return new Promise(function(z){setTimeout(z,(sec+1)*1000)}).then(function(){delete tried[m];return tryModel(m)})}
+          quota=true;gemSpent(m);gemNote("Bu ses modelinin bugünkü kotası bitti, ayrı kotası olan diğer ses modeline geçiliyor…");return next()} // günlük kota: diğer modele geç
         if(r.status===401||r.status===403||/api.key|API_KEY/i.test(t))throw {code:"bad_key"};
         if(r.status>=500&&Object.keys(tried).length<3)return next(); // model meşgulse bir sonrakini dene
         throw {code:"net",detail:"HTTP "+r.status+" "+t.slice(0,140)}})})}
@@ -1051,7 +1059,7 @@ function gemFetch(text){
     ps.forEach(function(p){if(!d&&p.inlineData&&p.inlineData.data)d=p.inlineData});
     if(!d)throw {code:"empty"};var m=/rate=(\d+)/.exec(d.mimeType||"");return {pcm:b64ToPcm(d.data),rate:m?+m[1]:24000}});
 }
-function gemMsg(err){var c=err&&err.code;return c==="quota"?"Gemini'nin günlük ücretsiz ses kotası dolmuş olabilir; yarın tekrar dene. Bu anlatım şimdilik cihaz sesiyle.":
+function gemMsg(err){var c=err&&err.code;return c==="quota"?"Gemini'nin ücretsiz ses kotası bugünlük bütün ses modellerinde doldu; Türkiye saatiyle yaklaşık 11:00'de yenilenir. Bu anlatım şimdilik cihaz sesiyle. Daha önce dinlediğin anlatımlar kota harcamadan Gemini sesiyle çalar.":
   c==="bad_key"?"Gemini anahtarı kabul edilmedi. Ayarlar'dan anahtarı kontrol et.":c==="no_model"?"Gemini'de ses modeli bulunamadı. Bu anlatım şimdilik cihaz sesiyle.":"Gemini sesine ulaşılamadı"+(err&&err.detail?" ("+err.detail+")":"")+". Cihaz sesiyle devam ediliyor."}
 /* anlatımın sesini hazırla: önce cihazdaki kayda bak, yoksa tek istek at */
 function gemSqueeze(pcm,rate){ // 0,4 sn'den uzun sessizlikleri kes; kesilen süreyi zaman eşlemesiyle döndür
@@ -1069,7 +1077,7 @@ function gemPrepare(){ // hızlı başlangıç: ilk adımların sesi küçük bi
     var parts=gemParts(),n=parts.length,tot=0,acc=0,m=0,ne=parts.filter(Boolean).length;parts.forEach(function(x){tot+=x.length});
     var cA=0;while(m<n&&(acc<tot*0.22||!parts[m]||cA<2)){if(parts[m])cA++;acc+=parts[m].length;m++} // ilk parça en az iki adım
     var save=function(c){GEM.cur=c;audPut(k,{pcm:c.pcm.buffer.slice(0),rate:c.rate,segs:c.segs,ts:Date.now()});return c};
-    if(ne<3||m>=n||!parts.slice(m).some(Boolean)||tot<240)return gemFetch(gemText(parts)).then(function(a){var c=gemChunk(a,parts);c.k=k;return save(c)});
+    if(ne<3||gemLow()||m>=n||!parts.slice(m).some(Boolean)||tot<240)return gemFetch(gemText(parts)).then(function(a){var c=gemChunk(a,parts);c.k=k;return save(c)});
     var pA=parts.map(function(x,i){return i<m?x:""}),pB=parts.map(function(x,i){return i>=m?x:""});
     var fA=gemFetch(gemText(pA)).then(function(a){return gemChunk(a,pA)}),fB=gemFetch(gemText(pB)).then(function(b){return gemChunk(b,pB)});
     var full=Promise.all([fA,fB]).then(function(r){var A=r[0],B=r[1];if(A.rate!==B.rate)throw {code:"net",detail:"ses parçaları uyuşmadı"};
