@@ -701,7 +701,7 @@ var TB_FOTO='Fotoğraf üstü işlemler (koordinatlar fotoğrafa göre yüzde: x
  '{"t":"foto_ok","x1":sayı,"y1":sayı,"x2":sayı,"y2":sayı,"ok":true} (yalnızca şeklin dışında, yazılar arasında serbest ok)\n'+
  '{"t":"foto_yaz","metin":en çok 30 karakter,"x":sayı,"y":sayı,"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan isaretle ya da ustunu_ciz yapacaksan)} (yalnızca fotoğraftaki BOŞ beyaz alana ya da sağ kenar şeridine yaz; x,y yazının ortası; kenar şeridinde x yazının sol başı)\n'+
  '{"t":"isaretle","satir":id} ve {"t":"ustunu_ciz","satir":id} foto_yaz ile yazdığın satırlarda da çalışır.\n';
-var TB_FMT='Yalnızca şu JSON nesnesini döndür: {"baslik": kısa başlık, "adimlar": [6-14 adım]}. Her adım: {"soz": bu adımda tahtaya yazıp çizerken söyleyeceğin 1-3 cümle, "ciz": [bu adımda sırayla yapılacak çizim işlemleri, en çok 7]}.\n'+
+var TB_FMT='Yalnızca şu JSON nesnesini döndür: {"baslik": kısa başlık, "adimlar": [5-9 adım]}. Her adım: {"soz": bu adımda tahtaya yazıp çizerken söyleyeceğin 1-3 cümle, "ciz": [bu adımda sırayla yapılacak çizim işlemleri, en çok 7]}.\n'+
  'Çizim işlemleri:\n{"t":"yaz","metin":tahtaya yazılacak tek satır (en çok 38 karakter),"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan işaretleyeceksen)}\n'+
  '{"t":"nokta","ad":"A","x":sayı,"y":sayı} (y yukarı doğru artar, matematik koordinatı)\n{"t":"kenar","a":"A","b":"B","etiket":"6" ya da "","kesikli":false,"renk":"siyah"|"mavi"|"kirmizi"}\n'+
  '{"t":"aci","tepe":"B","a":"A","c":"C","etiket":"40°","dik":false}\n{"t":"cember","merkez":"O","r":sayı}\n{"t":"egri","noktalar":[[x,y],...],"kesikli":false} (fonksiyon grafiği için sık noktalı)\n'+
@@ -1011,8 +1011,8 @@ function gemSplit(pcm,rate,parts){ // sesi adımlara böl: baştaki fazladan kon
     for(var a2=0;a2<n-1;a2++){F.push(new Float64Array(M).fill(-1e18));B.push(new Int32Array(M).fill(-1));var bv=-1e18,bj=-1;
       for(var c=0;c<M;c++){if(a2>0&&c>0&&F[a2-1][c-1]>bv){bv=F[a2-1][c-1];bj=c-1}if(a2===0)F[0][c]=sc(0,c);else if(bj>=0){F[a2][c]=bv+sc(a2,c);B[a2][c]=bj}}}
     var best=-1e18,bi=-1;for(c=0;c<M;c++)if(F[n-2][c]>best){best=F[n-2][c];bi=c}var cuts=[];for(a2=n-2;a2>=0;a2--){cuts[a2]=C[bi].m;bi=B[a2][bi]}return {cuts:cuts,v:best}}
-  var opts=[{t0:T0,pen:0}];cand.forEach(function(c){if(c.e<T0+(t1-T0)*0.35&&c.l>=0.3)opts.push({t0:c.e,pen:0.05*(c.e-T0)})});
-  var win=null;opts.forEach(function(o){var r=solve(o.t0);r.v-=o.pen;r.t0=o.t0;if(!win||r.v>win.v)win=r});
+  var opts=[{t0:T0,pen:0}];cand.forEach(function(c){if(c.e<T0+(t1-T0)*0.6&&c.l>=0.3)opts.push({t0:c.e,pen:0.05*(c.e-T0)})});
+  var win=null;opts.forEach(function(o){var r=solve(o.t0);r.v-=o.pen+3*Math.abs(Math.log(Math.max(1,tot)/Math.max(0.5,t1-o.t0)/14));r.t0=o.t0;if(!win||r.v>win.v)win=r}); // konuşma hızı da hesaba katılır (~14 harf/sn)
   var segs={},prev=Math.max(0,win.t0-0.05);
   idx.forEach(function(si,c){var end=c<n-1?win.cuts[c]:Math.min(len/rate,t1+0.1);segs[si]=[prev,Math.max(prev+0.2,end)];prev=end});
   return segs;
@@ -1061,14 +1061,23 @@ function gemSqueeze(pcm,rate){ // 0,4 sn'den uzun sessizlikleri kes; kesilen sü
   out.set(pcm.subarray(n*fr),o);o+=pcm.length-n*fr;
   var map=function(t){var r=0;for(var q=0;q<cut.length;q++){if(t>=cut[q][1])r+=cut[q][1]-cut[q][0];else if(t>cut[q][0])r+=t-cut[q][0]}return t-r};
   return {pcm:out.slice(0,o),map:map}}
-function gemPrepare(){
+function gemChunk(a,parts){var segs=gemSplit(a.pcm,a.rate,parts),sq=gemSqueeze(a.pcm,a.rate);Object.keys(segs).forEach(function(q){segs[q]=[sq.map(segs[q][0]),sq.map(segs[q][1])]});return {pcm:sq.pcm,rate:a.rate,segs:segs}}
+function gemText(parts){return "Sıcak ve sabırlı bir öğretmen sesiyle, her paragraftan sonra bir saniye durarak oku:\n\n"+parts.filter(Boolean).map(function(p){return spoken(p)}).join("\n\n")}
+function gemPrepare(){ // hızlı başlangıç: ilk adımların sesi küçük bir istekle hemen gelir, kalanı aynı anda arka planda hazırlanır
   var k=gemKey();if(GEM.cur&&GEM.cur.k===k)return Promise.resolve(GEM.cur);if(GEM.pend&&GEM.pend.k===k)return GEM.pend.p;
-  var p=audGet(k).then(function(v){if(v){var vp=new Float32Array(v.pcm);GEM.cur={k:k,pcm:vp,rate:v.rate,segs:gemSplit(vp,v.rate,gemParts())};return GEM.cur} // kayıtlı seste de bölmeyi yeni yöntemle yeniden yap (kota harcamaz)
-    var parts=gemParts(),body=parts.filter(Boolean).map(function(p){return spoken(p)}).join("\n\n");
-    var text="Sıcak ve sabırlı bir öğretmen sesiyle, her paragraftan sonra bir saniye durarak oku:\n\n"+body;
-    return gemFetch(text).then(function(a){var segs=gemSplit(a.pcm,a.rate,parts),sq=gemSqueeze(a.pcm,a.rate),pq=sq.pcm; // önce böl, sonra boşlukları kes
-      Object.keys(segs).forEach(function(q){segs[q]=[sq.map(segs[q][0]),sq.map(segs[q][1])]});
-      GEM.cur={k:k,pcm:pq,rate:a.rate,segs:segs};audPut(k,{pcm:pq.buffer.slice(0),rate:a.rate,segs:segs,ts:Date.now()});return GEM.cur})});
+  var p=audGet(k).then(function(v){if(v){var vp=new Float32Array(v.pcm);GEM.cur={k:k,pcm:vp,rate:v.rate,segs:gemSplit(vp,v.rate,gemParts())};return GEM.cur}
+    var parts=gemParts(),n=parts.length,tot=0,acc=0,m=0,ne=parts.filter(Boolean).length;parts.forEach(function(x){tot+=x.length});
+    var cA=0;while(m<n&&(acc<tot*0.22||!parts[m]||cA<2)){if(parts[m])cA++;acc+=parts[m].length;m++} // ilk parça en az iki adım
+    var save=function(c){GEM.cur=c;audPut(k,{pcm:c.pcm.buffer.slice(0),rate:c.rate,segs:c.segs,ts:Date.now()});return c};
+    if(ne<3||m>=n||!parts.slice(m).some(Boolean)||tot<240)return gemFetch(gemText(parts)).then(function(a){var c=gemChunk(a,parts);c.k=k;return save(c)});
+    var pA=parts.map(function(x,i){return i<m?x:""}),pB=parts.map(function(x,i){return i>=m?x:""});
+    var fA=gemFetch(gemText(pA)).then(function(a){return gemChunk(a,pA)}),fB=gemFetch(gemText(pB)).then(function(b){return gemChunk(b,pB)});
+    var full=Promise.all([fA,fB]).then(function(r){var A=r[0],B=r[1];if(A.rate!==B.rate)throw {code:"net",detail:"ses parçaları uyuşmadı"};
+      var gap=Math.round(A.rate*0.4),pcm=new Float32Array(A.pcm.length+gap+B.pcm.length),off=(A.pcm.length+gap)/A.rate,segs={};
+      pcm.set(A.pcm,0);pcm.set(B.pcm,A.pcm.length+gap);Object.keys(A.segs).forEach(function(q){segs[q]=A.segs[q]});Object.keys(B.segs).forEach(function(q){segs[q]=[B.segs[q][0]+off,B.segs[q][1]+off]});
+      return save({k:k,pcm:pcm,rate:A.rate,segs:segs})});
+    GEM.full={k:k,p:full};full.catch(function(){});
+    return fA.then(function(A){if(GEM.cur&&GEM.cur.k===k)return GEM.cur;GEM.cur={k:k,pcm:A.pcm,rate:A.rate,segs:A.segs,partial:true,next:m};return GEM.cur})});
   GEM.pend={k:k,p:p};p.then(function(){if(GEM.pend&&GEM.pend.k===k)GEM.pend=null},function(){if(GEM.pend&&GEM.pend.k===k)GEM.pend=null});return p
 }
 function gemWav(c){if(c.url)return c.url;var n=c.pcm.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
@@ -1126,20 +1135,25 @@ function handleDeepLink(){var m=/^#oynat=(.+)$/.exec(location.hash);if(!m)return
 /* oynatıcı */
 function tbGo(i){var rs=TB.resume,my=++TB.run;hush();TB.resume=rs;drawUpTo(i);TB.i=i;TB.playing=true;TB.end=false;tbUi();
   if(GEM.failK&&GEM.failK!==gemKey())GEM.failK=null;
-  if(gemOn()&&!GEM.failK&&!(GEM.cur&&GEM.cur.k===gemKey())){tbCap("Doğal ses hazırlanıyor (Gemini)... İlk seferde 10-30 saniye sürebilir.");
+  if(gemOn()&&!GEM.failK&&!(GEM.cur&&GEM.cur.k===gemKey())){tbCap("Ses hazırlanıyor (Gemini)… birkaç saniye.");
     return gemPrepare().then(function(){if(my===TB.run)tbGo(TB.i)},function(err){GEM.failK=gemKey();GEM.err=gemMsg(err);if(my!==TB.run)return;tbCap(GEM.err);tbUi();setTimeout(function(){if(my===TB.run)tbGo(TB.i)},3500)})}
   if(gemOn()&&!GEM.failK&&GEM.cur&&GEM.cur.k===gemKey()&&!GEM.noEl)return tbPlayGem(i);
   (function loop(){if(my!==TB.run)return;if(TB.i>=TB.steps.length){TB.i=TB.steps.length-1;TB.playing=false;TB.end=true;tbCap("Anlatım bitti. İstersen adımlara geri dönüp tekrar dinleyebilirsin.");return tbUi()}
     var st=TB.steps[TB.i];tbCap(st.soz);tbUi();
     Promise.all([runStep(TB.i,my),say(st.soz,my)]).then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
 }
-function gemStarts(){var c=GEM.cur,s=[],last=0;for(var k=0;k<TB.steps.length;k++){var sg=c.segs[k];if(sg){s[k]=sg[0];last=sg[1]}else s[k]=last}return s}
+function gemStarts(){var c=GEM.cur,s=[],last=0;for(var k=0;k<TB.steps.length;k++){var sg=c.segs[k];if(sg){s[k]=sg[0];last=sg[1]}else s[k]=c.partial&&k>=c.next?1e9:last}return s}
 function tbPlayGem(i){ // video gibi: tek ses dosyası kesintisiz çalar, adımlar sesin zamanına göre çizilir
   var c=GEM.cur,el=gemEl(),u=gemWav(c),st=gemStarts(),n=TB.steps.length,tok=++TB.aud,at=TB.resume&&TB.resume.i===i?TB.resume.t:st[i];TB.resume=null;
   TB.playing=true;TB.end=false;
   function enter(k,anim){TB.i=k;TB.run++;drawUpTo(k);tbCap(TB.steps[k].soz);tbUi();if(anim){var sk=c.segs[k],bud=sk?(sk[1]-sk[0])/Math.max(0.5,el.playbackRate||1):0;runStep(k,TB.run,bud)}else{TB.run++;drawUpTo(k+1)}}
   function stop(){if(tok===TB.aud){TB.aud++;try{TB.resume={i:TB.i,t:el.currentTime}}catch(x){}}try{el.pause()}catch(x){}}
-  function fin(){if(tok!==TB.aud)return;TB.aud++;TB.playing=false;TB.end=true;TB.resume=null;tbCap("Anlatım bitti. Baştan oynatabilir ya da çubuktan istediğin yere sarabilirsin.");tbUi()}
+  function fin(){if(tok!==TB.aud)return;
+    if(c.partial){var t2=++TB.aud,nx=c.next;GEM.elStop=function(){TB.aud++}; // ilk parça bitti: sesin devamına geç
+      var cont=function(){if(t2!==TB.aud)return;TB.resume=null;TB.i=nx;tbPlayGem(nx)};
+      if(GEM.cur&&GEM.cur.k===c.k&&!GEM.cur.partial)return cont();tbCap("Sesin devamı geliyor…");
+      (GEM.full&&GEM.full.k===c.k?GEM.full.p:Promise.reject({code:"net"})).then(cont,function(err){if(t2!==TB.aud)return;GEM.failK=c.k;GEM.err=gemMsg(err);TB.playing=false;tbGo(nx)});return}
+    TB.aud++;TB.playing=false;TB.end=true;TB.resume=null;tbCap("Anlatım bitti. Baştan oynatabilir ya da çubuktan istediğin yere sarabilirsin.");tbUi()}
   function tick(){if(tok!==TB.aud)return;var t=el.currentTime;barUi(t);
     while(TB.i+1<n&&t>=st[TB.i+1]-0.05)enter(TB.i+1,true);
     if(el.ended||(!el.paused&&t>=el.duration-0.05))return fin();requestAnimationFrame(tick)}
@@ -1155,7 +1169,7 @@ function tbPlayGem(i){ // video gibi: tek ses dosyası kesintisiz çalar, adıml
   enter(i,at<=st[i]+0.05);requestAnimationFrame(tick);
 }
 function gemPre(){ // tahta açılınca sesi hemen hazırla; Oynat'a basınca beklemeden başlasın
-  if(!gemOn()||GEM.failK===gemKey()||(GEM.cur&&GEM.cur.k===gemKey()))return;var k=gemKey();tbCap("Ses hazırlanıyor (Gemini)… İlk seferde 10-30 saniye sürebilir.");
+  if(!gemOn()||GEM.failK===gemKey()||(GEM.cur&&GEM.cur.k===gemKey()))return;var k=gemKey();tbCap("Ses hazırlanıyor (Gemini)… birkaç saniye.");
   gemPrepare().then(function(){if(gemKey()!==k)return;if(!TB.playing)tbCap("Hazır. ▶ Oynat'a dokun.");tbUi()},function(err){if(gemKey()!==k)return;GEM.failK=k;GEM.err=gemMsg(err);if(!TB.playing)tbCap(GEM.err);tbUi()})}
 function fmtT(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function gemDur(){var c=GEM.cur;return c&&c.k===gemKey()?c.pcm.length/c.rate:0}
