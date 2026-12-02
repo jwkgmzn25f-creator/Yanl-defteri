@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yanlış Defteri Ses</title>
+<title>Yanlış Defteri</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Yanlış Defteri">
 <link rel="apple-touch-icon" href="icon.png">
@@ -139,15 +139,16 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
       <div class="row" id="heroBtns"></div>
     </header>
     <div class="card" id="siteInfo">
-      <h2>Burası defterinin ses sitesi</h2>
-      <p class="small"><b>Burada soru eklenmez.</b> Soruları <a href="https://claude.ai/artifact/7Z2fgsLf4cBJnMewBQecAA" target="_blank" rel="noopener">Claude'daki Yanlış Defteri</a>'nde ekle, teşhis ettir ve "Tahtada anlat" ile anlatımı orada hazırla. Sonra orada <b>Ayarlar ve yedek › Yedek al</b> (fotoğraflarla), burada <b>Ayarlar › Yedeği yükle</b>. Anlatımlar burada Gemini'nin doğal sesiyle oynar.</p>
-      <p class="small muted">İlk seferde Ayarlar'a ücretsiz Gemini anahtarını girmen gerekiyor. Her yeni anlatımın sesi tek istekte hazırlanır ve bu cihaza kaydedilir; tekrar dinlemek kota harcamaz.</p>
+      <h2 id="siteTitle">Başlamak için tek adım</h2>
+      <p class="small" id="siteText">Ayarlar'a <b>ücretsiz Gemini anahtarını</b> gir. Sonra soruyu fotoğrafla ya da yaz: Gemini çözer, hatanı teşhis eder, ikiz sorular hazırlar ve tahtada sesli anlatır. Anahtar girmeden de soruları kart olarak ekleyip tekrar edebilirsin.</p>
+      <p class="small muted"><a href="https://claude.ai/artifact/7Z2fgsLf4cBJnMewBQecAA" target="_blank" rel="noopener">Claude'daki Yanlış Defteri</a>'ni de kullanıyorsan orada <b>Yedek al</b>, burada <b>Ayarlar › Yedeği yükle</b> ile defterini taşıyabilirsin. Anlatım sesleri bu cihaza kaydedilir; tekrar dinlemek kota harcamaz.</p>
+      <div><button class="btn line" type="button" id="keyBtn">Anahtarı gir</button></div>
     </div>
     <div id="session"></div>
     <div id="result"></div>
     <form class="card" id="addForm">
       <h2>Yanlış yaptığın soruyu ekle</h2>
-      <p class="small muted">Fotoğrafını çek ya da yaz. Claude soruyu çözer, hatanın türünü teşhis eder ve aynı kazanımı ölçen ikiz sorular hazırlar. Birden çok fotoğraf seçersen her biri ayrı soru olarak sırayla eklenir.</p>
+      <p class="small muted">Fotoğrafını çek ya da yaz. Yapay zekâ soruyu çözer, hatanın türünü teşhis eder ve aynı kazanımı ölçen ikiz sorular hazırlar. Birden çok fotoğraf seçersen her biri ayrı soru olarak sırayla eklenir.</p>
       <div class="photo" id="photoRow">
         <label class="btn line" for="photo" style="flex-direction:row;color:var(--ink)">Fotoğraf seç</label>
         <input type="file" id="photo" accept="image/*" multiple>
@@ -167,9 +168,9 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
         <button class="btn line" type="button" id="stop" hidden>Durdur</button>
       </div>
       <div id="cardRow" style="display:none;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px">
-        <p class="small muted">Claude'suz ekle: fotoğraflar (ya da yukarıya yazdığın soru) olduğu gibi karta dönüşür. Hiç kullanım harcamaz, ücretsiz planda da çalışır. Bir seferde 300 fotoğrafa kadar. Fotoğraflar yalnızca bu cihazda saklanır; başka cihaza yedek dosyasıyla taşınır.</p>
+        <p class="small muted">Teşhissiz ekle: fotoğraflar (ya da yukarıya yazdığın soru) olduğu gibi karta dönüşür. Hiç kota harcamaz, anahtarsız da çalışır. Bir seferde 300 fotoğrafa kadar. Fotoğraflar yalnızca bu cihazda saklanır; başka cihaza yedek dosyasıyla taşınır.</p>
         <label for="ders">Bu soruların dersi<input type="text" id="ders" placeholder="Örnek: Matematik"></label>
-        <div><button class="btn line" type="button" id="cardBtn">Claude'suz ekle</button></div>
+        <div><button class="btn line" type="button" id="cardBtn">Teşhissiz ekle</button></div>
       </div>
       <p class="small" id="status" role="status"></p>
     </form>
@@ -177,13 +178,13 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
       <summary><span class="t">Ayarlar ve yedek</span><span class="small muted">Bölüm, günlük hedef, yedek dosyası</span></summary>
       <label for="alan">Hazırlandığın sınav ya da bölüm
         <input type="text" id="alan" placeholder="Örnek: YKS sayısal, Veteriner Hekimliği 2. sınıf, KPSS"></label>
-      <p class="small muted">Claude teşhisleri ve ikiz soruları bu seviyeye göre yazar.</p>
+      <p class="small muted">Teşhisler ve ikiz sorular bu seviyeye göre yazılır.</p>
       <label id="limitRow" for="limit" style="flex-direction:row;align-items:center;gap:8px">Günlük hedef
         <select id="limit" style="font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px;min-height:40px">
           <option value="10">10 soru</option><option value="20">20 soru</option><option value="30">30 soru</option><option value="50">50 soru</option></select></label>
       <div style="border-top:1px solid var(--rule);padding-top:10px;display:flex;flex-direction:column;gap:8px">
-        <h3>Doğal ses (Gemini)</h3>
-        <p class="small muted">Ücretsiz anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden al: Google hesabınla gir, <b>Create API key</b>'e bas, çıkan anahtarı kopyalayıp buraya yapıştır. Anahtar yalnızca bu cihazda saklanır; kimseyle paylaşma.</p>
+        <h3>Gemini anahtarı (teşhis + doğal ses)</h3>
+        <p class="small muted">Bu anahtarla soruların teşhis edilir, ikiz sorular ve tahta anlatımı hazırlanır, anlatımlar doğal sesle okunur. Ücretsiz anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden al: Google hesabınla gir, <b>Create API key</b>'e bas, çıkan anahtarı kopyalayıp buraya yapıştır. Anahtar yalnızca bu cihazda saklanır; kimseyle paylaşma.</p>
         <label for="gemKey">Gemini anahtarı<input type="password" id="gemKey" autocomplete="off" placeholder="AIza..."></label>
         <label for="gemVoice">Ses<select id="gemVoice" style="font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:10px;min-height:44px"></select></label>
         <div class="row"><button class="btn line" type="button" id="gemTest">Sesi dene (günlük kotadan 1 istek)</button><span class="small" id="gemNote" role="status"></span></div>
@@ -254,6 +255,8 @@ try{alan=localStorage.getItem("yd-alan")||"";eco=localStorage.getItem("yd-eco")=
 function doneToday(){if(today.d!==day())today={d:day(),n:0};return today.n}
 function bump(k){doneToday();today.n=Math.max(0,today.n+k);try{localStorage.setItem("yd-gun",JSON.stringify(today))}catch(e){}}
 function byId(id){for(var i=0;i<entries.length;i++)if(entries[i].id===id)return entries[i];return null}
+function ai(){return S.sample&&S.sample.gemini?"Gemini":"Claude"}
+function asCard(e){return e.tip==="kart"||(!(e.ikizler&&e.ikizler.length)&&!S.sample)} // ikiz sorusu olmayan kayıt, motor yokken kart gibi çözülür
 function ctxLine(){return alan?"Öğrenci şu sınava ya da bölüme hazırlanıyor: "+alan.slice(0,120)+". Dili, seviyeyi ve soru tarzını buna göre ayarla.\n":""}
 function str(x,n){return String(x==null?"":x).slice(0,n||2000)}
 
@@ -319,7 +322,7 @@ function tri(e,k){ // 0: kolay, çıkar · 1: kalsın · 2: çözemem, öne al
   session.i++;if(session.i>=session.queue.length){session=null;render();window.scrollTo(0,0)}else{loadImg(session.queue[session.i]);if(session.queue[session.i+1])loadImg(session.queue[session.i+1]);render()}
 }
 function upgrade(e){ // kartı Claude'a teşhis ettir, ikiz sorulu kayda çevir
-  if(working||!S.sample)return;working=true;ctl=new AbortController();session.msg="Claude soruyu inceliyor.";render();
+  if(working||!S.sample)return;working=true;ctl=new AbortController();session.msg=ai()+" soruyu inceliyor.";render();
   (isImg(e)?imgGet(e.id).then(function(b){if(!b)throw {code:"image_rejected"};return diagnoseOne("",e.mine||"",b)}):diagnoseOne(e.soru,e.mine||"",null)).then(function(res){
     working=false;if(!session)return;
     if(!res.entry){session.msg="";session.note="Soru "+res.fail+".";return render()}
@@ -343,7 +346,7 @@ function selfForm(e,done){ // Claude'suz teşhis: hata türü, kural, not
 }
 function cardView(card,e){
   var u=urls[e.id];
-  if(!isImg(e)){card.append(h("p",{class:"q",text:e.soru}));if(e.mine)card.append(h("p",{class:"small muted",text:"Senin notun: "+e.mine}))}
+  if(!isImg(e)){if(e.foto)card.append(photo(e.id,false));card.append(h("p",{class:"q",text:e.soru}));if(e.mine)card.append(h("p",{class:"small muted",text:"Senin notun: "+e.mine}))}
   else if(u)card.append(h("img",{src:u,alt:"Soru fotoğrafı",style:"max-width:100%;border-radius:8px;border:1px solid var(--rule)"}));
   else card.append(h("p",{class:"small muted",text:u===""?"Bu kartın fotoğrafı bu cihazda yok. Kartı eklediğin cihazda açılır.":"Fotoğraf yükleniyor."}));
   if(session.mode==="eleme"){
@@ -358,13 +361,13 @@ function cardView(card,e){
       h("button",{class:"btn line",type:"button",onclick:function(){cardPick(e,false,false)},text:"Çözemedim"})));return}
   var ok=session.ans===1;
   card.append(h("div",{class:"hand",style:ok?"color:var(--good)":"",text:ok?(session.sure?"Rahat çözdün. Bu kart geriliyor.":"Çözdün ama zorlandın."):"Bu soru hâlâ açık."}));
-  card.append(h("p",{class:"small muted",text:ok?"Bu kart "+nice(e.due)+" günü yeniden gelecek.":"Yarın yeniden gelecek. Claude'a teşhis ettirirsen çözümü, hata türünü ve ikiz sorularını alırsın."}));
+  card.append(h("p",{class:"small muted",text:ok?"Bu kart "+nice(e.due)+" günü yeniden gelecek.":"Yarın yeniden gelecek. "+(!S.sample?"Yapay zekâya":ai()==="Gemini"?"Gemini'ye":"Claude'a")+" teşhis ettirirsen çözümü, hata türünü ve ikiz sorularını alırsın."}));
   if(e.kural)card.append(h("div",{class:"rule",text:e.kural}));
   if(session.note)card.append(h("p",{class:"small",style:"color:var(--red)",text:session.note}));
   if(session.self)card.append(selfForm(e,function(){session.self=false;session.note="";render()}));
   card.append(h("div",{class:"row"},h("button",{class:"btn",type:"button",onclick:next,text:session.i+1<session.queue.length?"Sıradaki yanlışa geç":"Oturumu bitir"}),
     !ok&&!session.self&&h("button",{class:"btn line",type:"button",onclick:function(){session.self=true;render()},text:e.hata?"Teşhisini düzenle":"Kendin teşhis et"}),
-    !ok&&S.sample&&(S.img||!isImg(e))&&h("button",{class:"btn line",type:"button",onclick:function(){upgrade(e)},text:"Claude ile teşhis et"})));
+    !ok&&S.sample&&(S.img||!isImg(e))&&h("button",{class:"btn line",type:"button",onclick:function(){upgrade(e)},text:ai()+" ile teşhis et"})));
 }
 
 /* ---------- yedek dosyası ---------- */
@@ -378,11 +381,14 @@ function exportBackup(){
   function grab(){if(!withImg||i>=cards.length)return Promise.resolve();note.textContent="Fotoğraflar ekleniyor: "+(i+1)+" / "+cards.length;
     return imgGet(cards[i].id).then(function(b){return b?blobToData(b):null}).then(function(d){if(d)imgs[cards[i].id]=d;i++;return grab()})}
   grab().then(function(){return use("downloads")}).then(function(dl){
-    if(!dl)throw {code:"unavailable"};
-    var data=JSON.stringify({app:"yanlis-defteri",v:1,tarih:new Date().toISOString(),alan:alan,entries:real,images:imgs});
-    return dl.save({filename:"yanlis-defteri-"+day()+".json",data:new Blob([data])});
-  }).then(function(){note.textContent=real.length+" kayıt yedeklendi"+(withImg?", "+Object.keys(imgs).length+" fotoğrafla":"")+"."},
-    function(err){note.textContent=err&&err.code==="declined"?"Yedek kaydedilmedi.":"Bu görünümde dosya kaydedilemiyor. Sayfayı tarayıcıda açıp tekrar dene."}).then(function(){btn.disabled=false});
+    var data=JSON.stringify({app:"yanlis-defteri",v:1,tarih:new Date().toISOString(),alan:alan,entries:real,images:imgs}),
+      name="yanlis-defteri-"+day()+".json",blob=new Blob([data],{type:"application/json"});
+    if(dl)return dl.save({filename:name,data:blob});
+    // Claude dışında (GitHub sitesi): tarayıcının kendi indirmesi
+    var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},10000);
+  }).then(function(){note.textContent=real.length+" kayıt yedeklendi"+(withImg?", "+Object.keys(imgs).length+" fotoğrafla":"")+". Dosya İndirilenler klasöründe."},
+    function(err){note.textContent=err&&err.code==="declined"?"Yedek kaydedilmedi.":"Dosya kaydedilemedi. Sayfayı tarayıcıda açıp tekrar dene."}).then(function(){btn.disabled=false});
 }
 function importBackup(file){
   var note=$("backupNote");if(!file)return;note.textContent="Yedek okunuyor.";
@@ -414,7 +420,7 @@ function storeNote(){$("storeNote").textContent=S.col?"Defterin Claude hesabına
   S.ready?"Defter yalnızca bu cihazda saklanıyor."+(S.dl?" Başka cihaza taşımak için Ayarlar'dan yedek al.":""):""}
 
 function initCaps(){
-  use("sample").then(function(s){S.sample=s;S.checked=true;if(!s)return avail();
+  use("sample").then(function(s){S.claude=!!s;S.sample=s;S.checked=true;if(!s)return engine();
     return s.limits().then(function(l){S.img=!!(l&&l.images);if(S.img&&l.images.mediaTypes)$("photo").accept=l.images.mediaTypes.join(",")},function(){}).then(avail)});
   Promise.all([use("db"),use("user")]).then(function(r){
     if(!r[0]||!r[1]){S.ready=true;return storeNote()}
@@ -436,17 +442,24 @@ function initCaps(){
     });
   }).catch(function(){S.ready=true;storeNote()});
 }
+/* Claude yoksa (GitHub sitesi) teşhis motoru Gemini anahtarıyla çalışır */
+function engine(){
+  if(S.claude)return;S.sample=GEM.key?gemSample:null;S.img=!!S.sample;S.checked=true;avail();render();
+}
 function avail(){
   var on=!!S.sample,ph=(on&&S.img)||!!idb,st=$("status");
   $("diag").hidden=!on;$("photoRow").style.display=ph?"":"none";$("dropHint").style.display=ph?"":"none";$("ecoRow").style.display=on?"":"none";$("cardRow").style.display=idb?"flex":"none";
-  if(!on&&S.checked){if(!st.textContent||st.textContent.indexOf("Bu görünümde")===0)st.textContent="Bu görünümde Claude'a soru gönderilemiyor."+(idb?" Fotoğrafları Claude'suz ekleyebilirsin.":"")}
-  else if(st.textContent.indexOf("Bu görünümde")===0)st.textContent="";
+  $("siteInfo").hidden=on;
+  if(!on&&S.checked){if(!st.textContent||st.textContent.indexOf("Teşhis için")===0)st.textContent="Teşhis için Ayarlar'a ücretsiz Gemini anahtarını gir."+(idb?" O zamana kadar soruları teşhissiz kart olarak ekleyebilirsin.":"")}
+  else if(st.textContent.indexOf("Teşhis için")===0)st.textContent="";
 }
 function copyFor(c){
-  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].indexOf(c)>=0){S.sample=null;avail();return "Claude bu sayfada kullanılamıyor."}
+  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].indexOf(c)>=0){S.sample=null;S.claude=false;engine();return "Claude bu sayfada kullanılamıyor."+(S.sample?" Gemini ile tekrar dene.":"")}
   return {images_unavailable:"Bu görünüm fotoğraf gönderemiyor. Soruyu yazarak dene.",rate_limited:"Kullanım sınırına takıldı. Biraz sonra tekrar dene.",
     session_expired:"Oturumun kapanmış. Yeniden giriş yapıp tekrar dene.",image_rejected:"Bu fotoğraf okunamadı. Başka bir fotoğraf seç.",
-    refused:"Claude bu içeriği yanıtlamadı. Soruyu farklı biçimde gir.",invalid_json:"Yanıt çözülemedi. Tekrar dene.",empty_completion:"Yanıt boş geldi. Tekrar dene.",cancelled:"Durduruldu."}[c]||"Bağlantı koptu. Tekrar dene."}
+    refused:ai()+" bu içeriği yanıtlamadı. Soruyu farklı biçimde gir.",invalid_json:"Yanıt çözülemedi. Tekrar dene.",empty_completion:"Yanıt boş geldi. Tekrar dene.",cancelled:"Durduruldu.",
+    quota:"Gemini'nin ücretsiz kotası doldu. Biraz bekleyip ya da yarın tekrar dene.",bad_key:"Gemini anahtarı kabul edilmedi. Ayarlar'dan anahtarı kontrol et.",
+    no_model:"Gemini'de uygun model bulunamadı. Anahtarın doğru mu, kontrol et."}[c]||"Bağlantı koptu. İnternetini kontrol edip tekrar dene."}
 
 /* ---------- Claude çağrıları ---------- */
 var FORMAT='İkiz soru biçimi: {"soru": string, "secenekler": [tam 5 string], "dogru": 0-4 arası doğru şıkkın sırası, "aciklama": kısa çözüm, "yanilgi": [5 string: her yanlış şık için öğrenciyi o şıkka götüren hatanın tek cümlelik açıklaması, doğru şık için ""], "seviye": "ayni" ya da "ileri", '+
@@ -554,8 +567,8 @@ function diagnoseOne(text,mine,file,tier){
   var opts={cache:false,signal:ctl.signal};if(file)opts.images=[file];if(tier)opts.modelTier=tier;else if(eco)opts.modelTier="quick";
   return S.sample.json(prompt,opts).then(function(r){
     if(!r||r.okunamadi){
-      if(file&&tier!=="complex"){$("status").textContent="Claude soruyu ilk denemede okuyamadı, daha güçlü modelle yeniden deniyor.";return diagnoseOne(text,mine,file,"complex")}
-      return {fail:"okunamadı"+(r&&r.okunamadi?" (Claude'un notu: "+str(r.okunamadi,200)+")":"")}}
+      if(file&&tier!=="complex"){$("status").textContent=ai()+" soruyu ilk denemede okuyamadı, daha güçlü modelle yeniden deniyor.";return diagnoseOne(text,mine,file,"complex")}
+      return {fail:"okunamadı"+(r&&r.okunamadi?" ("+ai()+" notu: "+str(r.okunamadi,200)+")":"")}}
     var tw=validTwins(r.ikizler);if(!tw.length||!r.soru)return {fail:"yanıt eksik geldi"};
     return {entry:{id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:new Date().toISOString(),ders:str(r.ders,40)||"Diğer",konu:str(r.konu,80)||"Genel",
       soru:str(r.soru,600),mine:mine.slice(0,300),cozum:(Array.isArray(r.cozum)?r.cozum:[r.cozum]).filter(Boolean).map(function(x){return str(x,500)}).slice(0,6),
@@ -570,7 +583,7 @@ function diagnose(ev){
   ctl=new AbortController();working=true;var added=[],fails=[],i=0,errMsg="";
   function run(){
     if(i>=jobs.length)return Promise.resolve();
-    busy(true,jobs.length>1?(i+1)+" / "+jobs.length+" inceleniyor.":"Claude soruyu inceliyor.");
+    busy(true,jobs.length>1?(i+1)+" / "+jobs.length+" inceleniyor.":ai()+" soruyu inceliyor.");
     return diagnoseOne(jobs[i].text,jobs[i].mine,jobs[i].file).then(function(res){
       if(res.entry){var ne=res.entry,f0=jobs[i].file;entries=entries.filter(function(x){return !x.ornek});entries.unshift(ne);
         if(f0&&idb){ne.foto=true;shrink(f0).then(function(b){return imgPut(ne.id,b)}).catch(function(){ne.foto=false;persist(ne)})}
@@ -594,7 +607,7 @@ function moreTwins(e,l){
    (e.zorluk?"\nAsıl soruyu zor yapan şey: "+e.zorluk:"")+(e.sekilTuru?"\nAsıl soruda "+e.sekilTuru+" var; her ikiz soruda da aynı türde "+e.sekilTuru+" zorunlu.":"\nAsıl soru şekilsiz; ikizlere şekil koyma.")+(e.cozum&&e.cozum.length?"\nAsıl sorunun çözüm adımları: "+e.cozum.join(" / "):"")+
    "\nÖğrencinin hatası: "+e.hata+". "+e.teshis+"\nKural: "+e.kural+"\nDaha önce sorulanlar (bunları tekrarlama):\n"+e.ikizler.slice(-8).map(function(t){return "- "+t.soru}).join("\n")+
    "\n\n"+lv+"\nYalnızca 3 ikiz sorudan oluşan bir JSON dizisi döndür.\n"+FORMAT;
-  return S.sample.json(prompt,{cache:false}).then(function(r){var tw=validTwins(r);if(!tw.length)throw {code:"invalid_json"};
+  return S.sample.json(prompt,{cache:false}).then(function(r){var tw=validTwins(Array.isArray(r)?r:r&&(r.ikizler||r.sorular||r.items));if(!tw.length)throw {code:"invalid_json"};
     tw.forEach(function(t){t.seviye=l});e.ikizler=e.ikizler.concat(tw).slice(-30);persist(e)});
 }
 
@@ -624,7 +637,7 @@ function start(ids){ids=ids.slice();for(var i=ids.length-1;i>0;i--){var j=Math.f
 function step(){
   var e=byId(session.queue[session.i]);if(!e){session=null;return render()}
   reset();session.extra=false;session.cur=null;
-  if(e.tip==="kart"){if(isImg(e))loadImg(e.id);return render()}
+  if(asCard(e)){if(isImg(e))loadImg(e.id);return render()}
   ensureTwin(e,"ayni");
 }
 function extraNext(e,l){reset();session.extra=true;ensureTwin(e,l)}
@@ -910,18 +923,54 @@ function gemSplit(pcm,rate,parts){
   return segs;
 }
 function b64ToPcm(b64){var bin=atob(b64),n=bin.length>>1,out=new Float32Array(n);for(var i=0;i<n;i++){var v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;out[i]=v/32768}return out}
-function gemFetch(text,mi){
-  var model=GEM.models[mi||0];
-  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent?key="+encodeURIComponent(GEM.key),{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({contents:[{parts:[{text:text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:GEM.voice}}}}})})
-  .then(function(r){
-    if((r.status===404||r.status===400)&&mi==null&&GEM.models.length>1)return r.text().then(function(t){if(/model|not found|not supported/i.test(t))return gemFetch(text,1).then(function(x){return {__done:x}});
-      throw {code:/api key|API_KEY/i.test(t)?"bad_key":"net",detail:t.slice(0,140)}});
-    if(r.status===429)throw {code:"quota"};if(r.status===401||r.status===403)throw {code:"bad_key"};if(!r.ok)return r.text().then(function(t){throw {code:"net",detail:"HTTP "+r.status+" "+t.slice(0,140)}});
-    return r.json()})
-  .then(function(j){if(j&&j.__done)return j.__done;var p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts[0],d=p&&p.inlineData;
-    if(!d||!d.data)throw {code:"empty"};var m=/rate=(\d+)/.exec(d.mimeType||"");return {pcm:b64ToPcm(d.data),rate:m?+m[1]:24000}});
+/* Gemini çağrısı: önce bilinen modeller, kapanmışsa anahtarın eriştiği listeden uygun model otomatik seçilir */
+var GAPI="https://generativelanguage.googleapis.com/v1beta/";
+var GDEF={text:["gemini-2.5-flash","gemini-flash-latest"],lite:["gemini-2.5-flash-lite","gemini-flash-lite-latest","gemini-2.5-flash","gemini-flash-latest"],tts:GEM.models.slice()};
+var GFIND={text:[/flash/,/tts|image|live|audio|embed|lite|native|computer|robotic|learnlm|gemma|vision/],lite:[/flash/,/tts|image|live|audio|embed|native|computer|robotic|learnlm|gemma|vision/],tts:[/tts/,/^$/]};
+var gemOk={},gemAll=null;try{gemOk=JSON.parse(localStorage.getItem("yd-gem-models"))||{}}catch(x){}
+function gemVer(n){var m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?+m[1]:0}
+function gemList(){if(gemAll)return Promise.resolve(gemAll);
+  return fetch(GAPI+"models?pageSize=1000&key="+encodeURIComponent(GEM.key)).then(function(r){return r.ok?r.json():{}}).then(function(j){
+    gemAll=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0}).map(function(m){return String(m.name).replace(/^models\//,"")});return gemAll},function(){return []})}
+function gemCall(kind,body,signal){
+  var tried={},listed=false,extra=[];
+  function next(){var c=[gemOk[kind]].concat(GDEF[kind],extra).filter(function(m){return m&&!tried[m]})[0];
+    if(c)return tryModel(c);if(listed)return Promise.reject({code:"no_model"});listed=true;
+    return gemList().then(function(all){var f=GFIND[kind];
+      extra=all.filter(function(n){return f[0].test(n)&&!f[1].test(n)}).sort(function(a,b){return gemVer(b)-gemVer(a)||(/preview|exp/.test(a)?1:0)-(/preview|exp/.test(b)?1:0)});return next()})}
+  function tryModel(m){tried[m]=1;
+    return fetch(GAPI+"models/"+m+":generateContent?key="+encodeURIComponent(GEM.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:signal})
+    .catch(function(err){throw {code:err&&err.name==="AbortError"?"cancelled":"net",detail:"bağlantı kurulamadı"}})
+    .then(function(r){if(r.ok)return r.json().then(function(j){if(gemOk[kind]!==m){gemOk[kind]=m;try{localStorage.setItem("yd-gem-models",JSON.stringify(gemOk))}catch(x){}}return j});
+      return r.text().then(function(t){
+        if(r.status===404||(r.status===400&&/not found|not supported|unsupported|is not available|does not support/i.test(t)&&!/api key/i.test(t))){if(gemOk[kind]===m)delete gemOk[kind];return next()}
+        if(r.status===429)throw {code:"quota"};
+        if(r.status===401||r.status===403||/api.key|API_KEY/i.test(t))throw {code:"bad_key"};
+        if(r.status>=500&&Object.keys(tried).length<3)return next(); // model meşgulse bir sonrakini dene
+        throw {code:"net",detail:"HTTP "+r.status+" "+t.slice(0,140)}})})}
+  return next();
 }
+function gemFetch(text){
+  return gemCall("tts",{contents:[{parts:[{text:text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:GEM.voice}}}}})
+  .then(function(j){var ps=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[],d=null;
+    ps.forEach(function(p){if(!d&&p.inlineData&&p.inlineData.data)d=p.inlineData});
+    if(!d)throw {code:"empty"};var m=/rate=(\d+)/.exec(d.mimeType||"");return {pcm:b64ToPcm(d.data),rate:m?+m[1]:24000}});
+}
+/* Gemini teşhis motoru: Claude'un sample arayüzüyle aynı biçimde (sample(prompt), sample.json(prompt)) */
+function gemImgPart(b){return (b.size>1500000||!/^image\/(jpeg|png|webp|heic|heif)$/.test(b.type)?shrink(b).catch(function(){return b}):Promise.resolve(b)).then(blobToData).then(function(d){
+  var m=/^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/.exec(d||"");if(!m||!m[2])throw {code:"image_rejected"};return {inlineData:{mimeType:/^image\//.test(m[1])?m[1]:"image/jpeg",data:m[2]}}})}
+function gemAsk(prompt,o,json){o=o||{};
+  return Promise.all((o.images||[]).map(gemImgPart)).then(function(imgs){var gc={temperature:json?0.4:0.7};if(json)gc.responseMimeType="application/json";
+    return gemCall(o.modelTier==="quick"?"lite":"text",{contents:[{role:"user",parts:imgs.concat([{text:prompt}])}],generationConfig:gc},o.signal)})
+  .then(function(j){if(j&&j.promptFeedback&&j.promptFeedback.blockReason)throw {code:"refused"};var c=j&&j.candidates&&j.candidates[0];
+    var t=c&&c.content&&c.content.parts?c.content.parts.filter(function(p){return p.text&&!p.thought}).map(function(p){return p.text}).join(""):"";
+    if(!t)throw {code:c&&/SAFETY|PROHIBITED|BLOCK|RECITATION/.test(c.finishReason||"")?"refused":"empty_completion"};return t})}
+function parseJson(t){t=String(t).trim().replace(/^```(?:json)?\s*/i,"").replace(/```\s*$/,"");
+  try{return JSON.parse(t)}catch(x){var i=t.search(/[\[{]/),k=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(i>=0&&k>i){try{return JSON.parse(t.slice(i,k+1))}catch(y){}}throw {code:"invalid_json"}}}
+var gemSample=function(prompt,o){return gemAsk(prompt,o,false).then(function(t){if(o&&o.onText)try{o.onText({text:t})}catch(x){}return {text:t}})};
+gemSample.json=function(prompt,o){return gemAsk(prompt,o,true).then(parseJson)};
+gemSample.limits=function(){return Promise.resolve({images:{mediaTypes:["image/*"]}})};
+gemSample.gemini=true;
 function gemMsg(err){var c=err&&err.code;return c==="quota"?"Gemini'nin günlük ücretsiz ses kotası dolmuş olabilir; yarın tekrar dene. Bu anlatım şimdilik cihaz sesiyle.":
   c==="bad_key"?"Gemini anahtarı kabul edilmedi. Ayarlar'dan anahtarı kontrol et.":"Gemini sesine ulaşılamadı"+(err&&err.detail?" ("+err.detail+")":"")+". Cihaz sesiyle devam ediliyor."}
 /* anlatımın sesini hazırla: önce cihazdaki kayda bak, yoksa tek istek at */
@@ -937,7 +986,7 @@ function gemPrepare(){
 function gemSay(i,t,my){
   var c=GEM.cur;if(!c||c.k!==gemKey()||!c.segs[i])return sayDevice(t,my);
   return new Promise(function(res){if(my!==TB.run)return res();
-    try{gemUnlock();var ctx=GEM.ctx;if(!c.buf||c.buf.context!==ctx){c.buf=ctx.createBuffer(1,c.pcm.length,c.rate);c.buf.copyToChannel?c.buf.copyToChannel(c.pcm,0):c.buf.getChannelData(0).set(c.pcm)}
+    try{gemUnlock();var ctx=GEM.ctx;if(!c.buf||c.bufCtx!==ctx){c.buf=ctx.createBuffer(1,c.pcm.length,c.rate);c.bufCtx=ctx;c.buf.copyToChannel?c.buf.copyToChannel(c.pcm,0):c.buf.getChannelData(0).set(c.pcm)}
       var sg=c.segs[i],src=ctx.createBufferSource(),done=false;src.buffer=c.buf;src.playbackRate.value=Math.max(0.8,Math.min(1.25,TB.sp));src.connect(ctx.destination);
       function fin(){if(!done){done=true;if(GEM.src===src)GEM.src=null;setTimeout(res,250)}}
       src.onended=fin;GEM.src=src;src.start(0,sg[0],Math.max(0.1,sg[1]-sg[0]));setTimeout(fin,((sg[1]-sg[0])/src.playbackRate.value)*1000+2500)}catch(x){res(sayDevice(t,my))}})
@@ -1020,8 +1069,8 @@ function openBoard(e,t,chosen){
     tbClear();tbCap("Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım.");tbUi()}
   function msg(t,retry){box.textContent="";var m=h("div",{class:"tb-msg"},h("p",{text:t}));if(retry)m.append(h("button",{class:"btn",type:"button",onclick:gen,text:"Tekrar dene"}));box.append(m)}
   function gen(){
-    if(!S.sample){msg("Bu görünümde Claude'a ulaşılamıyor, yeni anlatım hazırlanamıyor.");return}
-    TB.ctl=null;ctl.hidden=true;cap.textContent="";var s0=0,base="Claude tahtayı hazırlıyor: soruyu çözüyor, şekli ve anlatımı kuruyor.";msg(base);var p=box.querySelector("p");p.classList.add("pulse");
+    if(!S.sample){msg("Yeni anlatım hazırlamak için Ayarlar'a ücretsiz Gemini anahtarını gir.");return}
+    TB.ctl=null;ctl.hidden=true;cap.textContent="";var s0=0,base=ai()+" tahtayı hazırlıyor: soruyu çözüyor, şekli ve anlatımı kuruyor.";msg(base);var p=box.querySelector("p");p.classList.add("pulse");
     clearInterval(TB.tk);TB.tk=setInterval(function(){s0++;p.textContent=base+" "+s0+" sn"},1000);
     TB.ac=new AbortController();var opts={cache:false,signal:TB.ac.signal};if(eco)opts.modelTier="quick";
     var img=Promise.resolve(S.img&&qb.img?qb.img.blob:null),sent=null;
@@ -1033,7 +1082,7 @@ function openBoard(e,t,chosen){
       tgt.tahta=sc;TB.dirty=true;persist(e);ctl.hidden=false;ready(sc)},
     function(err){clearInterval(TB.tk);if(!TB.ov||TB.box!==box)return;if(err&&err.code==="cancelled")return;
       msg(err&&err.code==="no_photo"?"Bu kartın fotoğrafı bu cihazda açılamıyor. Kartı silip fotoğrafı yeniden ekleyebilir ya da soruyu yazarak ekleyebilirsin.":
-        err&&err.code==="image_rejected"?"Fotoğraf Claude'a gönderilemedi. Kartı silip fotoğrafı yeniden ekle; sorun sürerse bana yaz.":copyFor(err&&err.code),err&&err.code!=="no_photo")});
+        err&&err.code==="image_rejected"?"Fotoğraf gönderilemedi. Kartı silip fotoğrafı yeniden ekle ya da soruyu yazarak ekle.":copyFor(err&&err.code),err&&err.code!=="no_photo")});
   }
   redo.hidden=!S.sample;redo.addEventListener("click",function(){TB.run++;hush();gen()});
   msg("Tahta hazırlanıyor.");
@@ -1043,7 +1092,7 @@ function openBoard(e,t,chosen){
       metin:t?t.soru+"\n"+t.secenekler.map(function(s2,i){return LETTERS[i]+") "+s2}).join("   "):(!ib&&!isImg(e)?e.soru:null)};
     if(tgt.tahta)ready(tgt.tahta);else gen()});
 }
-function boardHint(e){return h("p",{class:"small muted",text:"Bu sorunun tahta anlatımı henüz yok. Claude'daki defterde bu soruda \"Tahtada anlat\"a bas, sonra oradan yedek alıp buraya yeniden yükle."})}
+function boardHint(e){return h("p",{class:"small muted",text:S.sample?"Bu fotoğraflı kartın tahta anlatımı hazırlanamıyor; soruyu yazarak eklersen anlatılır.":"Tahtada sesli anlatım için Ayarlar'a ücretsiz Gemini anahtarını gir."})}
 function boardBtn(e,t,chosen){var tgt=t||e;if(!tgt.tahta&&(!S.sample||(!t&&isImg(e)&&!S.img)))return null;
   return h("div",null,h("button",{class:"btn line tb-open",type:"button",onclick:function(){openBoard(e,t,chosen)},text:tgt.tahta?"Tahtada izle":"Tahtada anlat (sesli)"}))}
 document.addEventListener("keydown",function(ev){if(TB.ov&&ev.key==="Escape")tbClose()});
@@ -1059,14 +1108,15 @@ function entryBody(e){
     fill();return [box]}
   return [e.foto?photo(e.id,true):addPhoto(e),h("p",{class:"q",text:e.soru}),
     e.mine&&h("p",{class:"small muted",text:"Senin notun: "+e.mine}),
-    h("div",{class:"hand",text:"Teşhis: "+e.hata}),h("p",{text:e.teshis}),
-    h("h3",{text:"Çözüm"}),h("ol",{class:"steps"},e.cozum.map(function(s){return h("li",{text:s})})),
+    e.hata&&h("div",{class:"hand",text:"Teşhis: "+e.hata}),e.teshis&&h("p",{text:e.teshis}),
+    e.cozum&&e.cozum.length>0&&h("h3",{text:"Çözüm"}),e.cozum&&e.cozum.length>0&&h("ol",{class:"steps"},e.cozum.map(function(s){return h("li",{text:s})})),
     e.dogru&&h("p",null,h("strong",{text:"Doğru cevap: "}),e.dogru),
-    h("div",{class:"rule",text:e.kural}),
+    e.kural&&h("div",{class:"rule",text:e.kural}),
     e.kokler&&e.kokler.length>0&&h("p",{class:"small"},h("strong",{text:"Kök neden: "}),e.kokler.join(", ")),boardBtn(e)||boardHint(e)];
 }
 function statusPill(e){return e.box>=4?h("span",{class:"pill good",text:"Yenildi"}):e.due<=day()?h("span",{class:"pill red",text:"Bugün tekrar"}):h("span",{class:"pill",text:"Tekrar: "+nice(e.due)})}
 function renderToday(){
+  if(session&&!byId(session.queue[session.i]))session=null; // oturumdaki kayıt silinmiş ya da yedekle değişmişse çökme
   var all=due(),d=all.slice(0,Math.max(0,limit-doneToday())),n=d.length,wait=all.length-n,only=entries.length===1&&entries[0].ornek;
   $("date").textContent=new Date().toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"});
   $("headline").textContent=session?(session.mode==="eleme"?"Hızlı eleme ":"Soru ")+(session.i+1)+" / "+session.queue.length:n?"Bugün "+n+" soru seni bekliyor":wait?"Bugünkü hedef tamam":"Bugünlük defter temiz";
@@ -1085,7 +1135,7 @@ function renderToday(){
     var e=byId(session.queue[session.i]),card=h("div",{class:"card"});
     card.append(h("div",{class:"row"},h("span",{class:"pill",text:e.ders+" · "+e.konu}),e.ornek&&h("span",{class:"pill warn",text:"Örnek"})));
     if(session.msg)card.append(h("p",{class:"pulse",text:session.msg}));
-    else if(e.tip==="kart")cardView(card,e);
+    else if(asCard(e)||session.mode==="eleme")cardView(card,e);
     else if(session.cur==null||!e.ikizler[session.cur])card.append(h("p",{class:"small",style:"color:var(--red)",text:session.note||"Soru bulunamadı."}),h("div",null,h("button",{class:"btn",type:"button",onclick:next,text:"Sıradaki yanlışa geç"})));
     else{
       var answered=session.ans!=null,t=e.ikizler[session.cur];
@@ -1147,7 +1197,7 @@ function renderToday(){
     h("div",null,ls.map(function(x){return h("div",{class:"topic"},h("span",{text:x.ders+" · "+x.konu}),h("span",{class:"pill red",text:x.hata}))})),
     h("p",{class:"small muted",text:"Çözümler ve teşhisler Defter sekmesinde."}),
     h("button",{class:"btn",type:"button",onclick:function(){start(ls.map(function(x){return x.id}))},text:"İkiz soruları şimdi çöz"})))}
-  $("addForm").style.display="none";
+  $("addForm").style.display=session?"none":"";
 }
 var bookDers="",bookN=40;
 function renderBook(){
@@ -1166,7 +1216,7 @@ function renderBook(){
     var d=h("details",null,h("summary",null,h("div",{class:"row"},h("span",{class:"pill",text:e.ders+" · "+e.konu}),statusPill(e),e.ornek&&h("span",{class:"pill warn",text:"Örnek"})),
       h("span",{class:"t",text:e.soru.length>110?e.soru.slice(0,110)+"…":e.soru})));
     d.addEventListener("toggle",function(){if(d.open&&!d.dataset.built){d.dataset.built="1";entryBody(e).forEach(function(x){if(x)d.append(x)});
-      d.append(h("div",{class:"row"},h("button",{class:"btn line",type:"button",onclick:function(){location.hash="#bugun";start([e.id])},text:e.tip==="kart"?"Şimdi çöz":"İkiz soru çöz"}),del))}});
+      d.append(h("div",{class:"row"},h("button",{class:"btn line",type:"button",onclick:function(){location.hash="#bugun";start([e.id])},text:asCard(e)?"Şimdi çöz":"İkiz soru çöz"}),del))}});
     b.append(d);
   });
   if(list.length>bookN){var more=list.length-bookN;b.append(h("div",null,h("button",{class:"btn line",type:"button",onclick:function(){bookN+=40;renderBook()},text:"Daha fazla göster ("+more+" kayıt daha)"})))}
@@ -1182,7 +1232,7 @@ function renderMap(){
     h("div",{class:"stat"},h("b",{text:hist.filter(function(x){return !x.ok&&x.sure}).length}),h("span",{text:"kör nokta (emin olup yanlış)"}))));
   if(S.sample){var out=h("p",{class:"pre",text:coachText}),cb=h("button",{class:"btn",type:"button",text:coachText?"Planı yenile":"Bu haftanın planını yaz"});
     cb.addEventListener("click",function(){coach(cb,out)});
-    m.append(h("div",{class:"card"},h("h2",{text:"Koç notu"}),h("p",{class:"small muted",text:"Claude defterinin tamamını okur ve bu hafta neye, hangi sırayla çalışman gerektiğini yazar."}),out,h("div",null,cb)))}
+    m.append(h("div",{class:"card"},h("h2",{text:"Koç notu"}),h("p",{class:"small muted",text:ai()+" defterinin tamamını okur ve bu hafta neye, hangi sırayla çalışman gerektiğini yazar."}),out,h("div",null,cb)))}
   var kk={};r.forEach(function(e){(e.kokler||[]).forEach(function(k){kk[k]=(kk[k]||0)+1})});var kkeys=Object.keys(kk).sort(function(a,b){return kk[b]-kk[a]});
   if(kkeys.length)m.append(h("div",{class:"card red"},h("h2",{text:"Kök nedenler"}),h("p",{class:"small muted",text:"İkiz soruda takılıp bir basamak aşağı indiğinde orada da yanlış yaptığın temel beceriler. Asıl konulardan önce bunlar kapanmalı."}),
     h("div",null,kkeys.map(function(k){return h("div",{class:"topic"},h("span",{text:k}),h("span",{class:"pill red",text:kk[k]+" kayıt"}))}))));
@@ -1190,7 +1240,7 @@ function renderMap(){
   m.append(h("div",{class:"card"},h("h2",{text:"Hata türlerin"}),
     h("div",{class:"bars"},TYPES.map(function(t,i){var p=dn?Math.round(counts[i]/dn*100):0;
       return h("div",{class:"bar"},h("span",{text:t}),h("em",{text:"%"+p}),h("div",null,h("span",{style:"width:"+p+"%"})))})),
-    dn>0&&h("div",{class:"hand",text:"En sık: "+TYPES[top]}),dn>0&&h("p",{text:TIPS[TYPES[top]]}),!dn&&h("p",{class:"small muted",text:"Henüz Claude'un teşhis ettiği kayıt yok."})));
+    dn>0&&h("div",{class:"hand",text:"En sık: "+TYPES[top]}),dn>0&&h("p",{text:TIPS[TYPES[top]]}),!dn&&h("p",{class:"small muted",text:"Henüz teşhis edilmiş kayıt yok."})));
   var g={};r.forEach(function(e){var k=e.ders+" · "+e.konu;(g[k]=g[k]||[]).push(e)});
   var keys=Object.keys(g).sort(function(a,b){return g[b].length-g[a].length});
   m.append(h("div",{class:"card"},h("h2",{text:"Konulara göre"}),h("div",null,keys.map(function(k){
@@ -1243,24 +1293,28 @@ $("alan").value=alan;$("alan").addEventListener("change",function(){alan=$("alan
 $("exportBtn").addEventListener("click",exportBackup);
 try{TB.gem=localStorage.getItem("yd-gem-off")==="1"?false:true}catch(x){}
 GEM_VOICES.forEach(function(v){$("gemVoice").append(h("option",{value:v[0],text:v[1]}))});$("gemVoice").value=GEM.voice;$("gemKey").value=GEM.key;
-$("gemKey").addEventListener("change",function(){GEM.key=$("gemKey").value.trim();GEM.failK=null;try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}$("gemNote").textContent=GEM.key?"Anahtar kaydedildi.":"Anahtar silindi."});
+$("gemKey").addEventListener("change",function(){GEM.key=$("gemKey").value.trim();GEM.failK=null;gemAll=null;try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}
+  $("gemNote").textContent=GEM.key?"Anahtar kaydedildi. Artık soruların Gemini ile teşhis edilir.":"Anahtar silindi.";engine()});
+$("keyBtn").addEventListener("click",function(){$("settings").open=true;$("gemKey").focus();$("gemKey").scrollIntoView({block:"center",behavior:"smooth"})});
 $("gemVoice").addEventListener("change",function(){GEM.voice=$("gemVoice").value;GEM.cur=null;GEM.failK=null;try{localStorage.setItem("yd-gem-voice",GEM.voice)}catch(x){}});
-$("gemTest").addEventListener("click",function(){var n=$("gemNote");GEM.key=$("gemKey").value.trim();try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}
+$("gemTest").addEventListener("click",function(){var n=$("gemNote"),k=$("gemKey").value.trim();if(k!==GEM.key){GEM.key=k;gemAll=null;GEM.failK=null;try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}engine()}
   if(!GEM.key){n.textContent="Önce anahtarı yapıştır.";return}gemUnlock();n.textContent="Deneniyor...";
   gemFetch("Sıcak ve doğal bir öğretmen gibi oku: Merhaba! Bak şimdi, bu soruda en önemli ipucu şurada. Hadi birlikte çözelim.").then(function(a){
-    var ctx=GEM.ctx,b=ctx.createBuffer(1,a.pcm.length,a.rate);b.getChannelData(0).set(a.pcm);var s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);n.textContent="Çalışıyor. Ses böyle duyulacak."},
+    var ctx=GEM.ctx;if(!ctx){n.textContent="Anahtar çalışıyor ama bu tarayıcı sesi çalamadı.";return}try{if(ctx.state==="suspended")ctx.resume()}catch(x){}
+    var b=ctx.createBuffer(1,a.pcm.length,a.rate);b.getChannelData(0).set(a.pcm);var s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);n.textContent="Çalışıyor. Ses böyle duyulacak."},
     function(err){n.textContent=gemMsg(err).replace(" Cihaz sesiyle devam ediliyor.","").replace(" Bu anlatım şimdilik cihaz sesiyle.","")})});
 function flush(){if(mirrorT){clearTimeout(mirrorT);mirrorT=null;var s=JSON.stringify(entries.filter(function(e){return !e.ornek}));kvPut("entries",s);try{localStorage.setItem("yanlis-defteri-v1",s)}catch(e){}}}
 window.addEventListener("pagehide",flush);document.addEventListener("visibilitychange",function(){if(document.hidden)flush()});
 $("importFile").addEventListener("change",function(){importBackup($("importFile").files[0])});
-use("downloads").then(function(d){S.dl=!!d;if(!d){$("exportBtn").hidden=true;$("withImg").parentNode.hidden=true}storeNote()});
+use("downloads").then(function(){S.dl=true;storeNote()}); // Claude dışında da tarayıcı indirmesiyle yedek alınır
 render();
 openIdb().then(function(){return kvGet("entries")}).then(function(s){
-  if(s&&!session){try{var a=JSON.parse(s);if(Array.isArray(a)&&a.length&&a.length>=entries.filter(function(e){return !e.ornek}).length){entries=a;render()}}catch(e){}}
+  if(s&&!session){try{var a=JSON.parse(s);if(Array.isArray(a))a=a.filter(function(e){return e&&e.id&&Array.isArray(e.ikizler)&&Array.isArray(e.history)});
+    if(Array.isArray(a)&&a.length&&a.length>=entries.filter(function(e){return !e.ornek}).length){entries=a;render()}}catch(e){}}
   avail();initCaps();handleDeepLink();
 });
 window.addEventListener("hashchange",function(){if(/^#oynat=/.test(location.hash))handleDeepLink()});
-setTimeout(function(){if(!S.sample){S.checked=true;avail()}},10500);
+setTimeout(function(){if(!S.sample){S.checked=true;engine()}},10500);
 })();
 </script>
 </body>
