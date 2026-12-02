@@ -943,6 +943,32 @@ function gemSay(i,t,my){
       src.onended=fin;GEM.src=src;src.start(0,sg[0],Math.max(0.1,sg[1]-sg[0]));setTimeout(fin,((sg[1]-sg[0])/src.playbackRate.value)*1000+2500)}catch(x){res(sayDevice(t,my))}})
 }
 function gemStop(){try{if(GEM.src){GEM.src.onended=null;GEM.src.stop()}}catch(x){}GEM.src=null}
+/* ---------- Claude defteri ile ses sitesi arasında bağlantıyla aktarım ---------- */
+var SITE_URL="https://jwkgmzn25f-creator.github.io/Yanl-defteri/";
+function b64u(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var bin=atob(s),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+function packStr(str){var u=new TextEncoder().encode(str);
+  if(window.CompressionStream){try{return new Response(new Blob([u]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer().then(function(b){return "z"+b64u(b)})}catch(x){}}
+  return Promise.resolve("j"+b64u(u.buffer))}
+function unpackStr(s){var kind=s[0],a=unb64u(s.slice(1));
+  if(kind==="z")return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  return Promise.resolve(new TextDecoder().decode(a))}
+function smallPhoto(blob){return new Promise(function(res){var u=URL.createObjectURL(blob),im=new Image();
+  im.onload=function(){function enc(max,q){var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
+    var d=enc(1000,0.62);if(d.length>120000)d=enc(800,0.55);if(d.length>120000)d=enc(640,0.5);URL.revokeObjectURL(u);res(d)};
+  im.onerror=function(){URL.revokeObjectURL(u);res(null)};im.src=u})}
+function handleDeepLink(){var m=/^#oynat=(.+)$/.exec(location.hash);if(!m)return;
+  try{history.replaceState(null,"",location.pathname+"#bugun")}catch(x){}
+  unpackStr(m[1]).then(function(txt){var d=JSON.parse(txt),src=d&&d.e;if(!src||!src.id)throw 0;var e=byId(src.id);
+    if(!e){e={id:str(src.id,40),created:new Date().toISOString(),ders:str(src.ders,40)||"Genel",konu:str(src.konu,80),soru:str(src.soru,3000),cozum:[],dogru:"",hata:"",teshis:"",kural:"",ikizler:[],used:0,box:0,due:day(),history:[],kokler:[]};
+      if(src.tip)e.tip=str(src.tip,8);if(typeof src.img==="boolean")e.img=src.img;entries=entries.filter(function(x){return !x.ornek});entries.unshift(e)}
+    if(src.tahta)e.tahta=src.tahta;
+    var t=null;if(d.t){t=e.ikizler.filter(function(q){return q.soru===d.t.soru})[0];
+      if(!t){t={soru:str(d.t.soru),secenekler:(d.t.secenekler||[]).map(function(x){return str(x,300)}),dogru:+d.t.dogru||0,sekil:cleanFig(d.t.sekil),seviye:"ayni",cozuldu:true};e.ikizler.push(t)}t.tahta=d.t.tahta}
+    var job=Promise.resolve();if(d.img&&typeof d.img==="string"){var bl=dataToBlob(d.img);if(bl)job=imgPut(e.id,bl).then(function(){if(!isImg(e))e.foto=true;try{delete urls[e.id]}catch(x){}}).catch(function(){})}
+    return job.then(function(){mirror();render();openBoard(e,t)})})
+  .catch(function(){$("status").textContent="Claude defterinden gelen bağlantı okunamadı. Yedek dosyasıyla aktarmayı dene."})}
 /* oynatıcı */
 function tbGo(i){var my=++TB.run;hush();drawUpTo(i);TB.i=i;TB.playing=true;TB.end=false;tbUi();
   if(GEM.failK&&GEM.failK!==gemKey())GEM.failK=null;
@@ -1231,8 +1257,9 @@ use("downloads").then(function(d){S.dl=!!d;if(!d){$("exportBtn").hidden=true;$("
 render();
 openIdb().then(function(){return kvGet("entries")}).then(function(s){
   if(s&&!session){try{var a=JSON.parse(s);if(Array.isArray(a)&&a.length&&a.length>=entries.filter(function(e){return !e.ornek}).length){entries=a;render()}}catch(e){}}
-  avail();initCaps();
+  avail();initCaps();handleDeepLink();
 });
+window.addEventListener("hashchange",function(){if(/^#oynat=/.test(location.hash))handleDeepLink()});
 setTimeout(function(){if(!S.sample){S.checked=true;avail()}},10500);
 })();
 </script>
