@@ -1277,7 +1277,7 @@ function openBoard(e,t,chosen){
   function ready(sc){if(qb&&qb.img&&!sc._anc){Object.defineProperty(sc,"_anc",{value:{},writable:true,enumerable:false,configurable:true});TB.ctl=null;
     msg("Şekil fotoğrafa hizalanıyor…");return refineAnchors(sc,qb.img).then(function(a){sc._anc=a||{};if(TB.box===box)ready(sc)},function(){if(TB.box===box)ready(sc)})}
     TB.ANC=sc._anc||{};TB.base=sc.v>=2?qb:null;TB.steps=sc.adimlar;TB.L=tbLayout(sc);title.textContent=sc.baslik||"Tahtada anlatım";TB.ctl=C;TB.i=0;TB.end=false;TB.playing=false;
-    tbClear();tbCap("Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım."+(STORE_OK?"":" Not: bu sayfa hafızası kapalı bir tarayıcıda açıldı (büyük ihtimalle Claude uygulamasının içinde). Anlatım çalışır ama Gemini anahtarı burada hatırlanmaz; kalıcı olsun diye sayfayı Safari'de aç."));tbUi();gemPre()}
+    tbClear();tbCap((sc.foto&&!(qb&&qb.img)?"⚠️ Bu sorunun fotoğrafı gelmedi, o yüzden şekil üstündeki çizimler gösterilemiyor. Claude defterinde bu soruyu aç, 'Asıl sorunun fotoğrafını ekle' ile fotoğrafı ekle, sonra 'Sitede sesli anlat'a yeniden bas. ":"")+"Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım."+(STORE_OK?"":" Not: bu sayfa hafızası kapalı bir tarayıcıda açıldı (büyük ihtimalle Claude uygulamasının içinde). Anlatım çalışır ama Gemini anahtarı burada hatırlanmaz; kalıcı olsun diye sayfayı Safari'de aç."));tbUi();gemPre()}
   function msg(t,retry){box.textContent="";var m=h("div",{class:"tb-msg"},h("p",{text:t}));if(retry)m.append(h("button",{class:"btn",type:"button",onclick:gen,text:"Tekrar dene"}));box.append(m)}
   function gen(){
     if(!S.sample){msg("Bu görünümde Claude'a ulaşılamıyor, yeni anlatım hazırlanamıyor.");return}
