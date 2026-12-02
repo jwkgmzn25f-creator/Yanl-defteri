@@ -140,7 +140,7 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
     </header>
     <div class="card" id="siteInfo">
       <h2>Burası defterinin ses sitesi</h2>
-      <p class="small">Soruları Claude'daki Yanlış Defteri'nde ekle ve "Tahtada anlat" ile anlatımı orada hazırla. Sonra orada <b>Ayarlar ve yedek › Yedek al</b> (fotoğraflarla), burada <b>Ayarlar › Yedeği yükle</b>. Anlatımlar burada Gemini'nin doğal sesiyle oynar.</p>
+      <p class="small"><b>Burada soru eklenmez.</b> Soruları <a href="https://claude.ai/artifact/7Z2fgsLf4cBJnMewBQecAA" target="_blank" rel="noopener">Claude'daki Yanlış Defteri</a>'nde ekle, teşhis ettir ve "Tahtada anlat" ile anlatımı orada hazırla. Sonra orada <b>Ayarlar ve yedek › Yedek al</b> (fotoğraflarla), burada <b>Ayarlar › Yedeği yükle</b>. Anlatımlar burada Gemini'nin doğal sesiyle oynar.</p>
       <p class="small muted">İlk seferde Ayarlar'a ücretsiz Gemini anahtarını girmen gerekiyor. Her yeni anlatımın sesi tek istekte hazırlanır ve bu cihaza kaydedilir; tekrar dinlemek kota harcamaz.</p>
     </div>
     <div id="session"></div>
@@ -1017,6 +1017,7 @@ function openBoard(e,t,chosen){
       metin:t?t.soru+"\n"+t.secenekler.map(function(s2,i){return LETTERS[i]+") "+s2}).join("   "):(!ib&&!isImg(e)?e.soru:null)};
     if(tgt.tahta)ready(tgt.tahta);else gen()});
 }
+function boardHint(e){return h("p",{class:"small muted",text:"Bu sorunun tahta anlatımı henüz yok. Claude'daki defterde bu soruda \"Tahtada anlat\"a bas, sonra oradan yedek alıp buraya yeniden yükle."})}
 function boardBtn(e,t,chosen){var tgt=t||e;if(!tgt.tahta&&(!S.sample||(!t&&isImg(e)&&!S.img)))return null;
   return h("div",null,h("button",{class:"btn line tb-open",type:"button",onclick:function(){openBoard(e,t,chosen)},text:tgt.tahta?"Tahtada izle":"Tahtada anlat (sesli)"}))}
 document.addEventListener("keydown",function(ev){if(TB.ov&&ev.key==="Escape")tbClose()});
@@ -1028,7 +1029,7 @@ function entryBody(e){
       else box.append(photo(e.id,true));
       if(e.hata)box.append(h("div",{class:"hand",text:"Teşhis: "+e.hata}));if(e.teshis)box.append(h("p",{text:e.teshis}));if(e.kural)box.append(h("div",{class:"rule",text:e.kural}));
       var ed=h("button",{class:"btn text",type:"button",text:e.hata?"Teşhisini düzenle":"Kendin teşhis et"});
-      ed.addEventListener("click",function(){ed.remove();box.append(selfForm(e,fill))});box.append(h("div",null,ed));var bb=boardBtn(e);if(bb)box.append(bb)}
+      ed.addEventListener("click",function(){ed.remove();box.append(selfForm(e,fill))});box.append(h("div",null,ed));var bb=boardBtn(e)||boardHint(e);box.append(bb)}
     fill();return [box]}
   return [e.foto?photo(e.id,true):addPhoto(e),h("p",{class:"q",text:e.soru}),
     e.mine&&h("p",{class:"small muted",text:"Senin notun: "+e.mine}),
@@ -1036,7 +1037,7 @@ function entryBody(e){
     h("h3",{text:"Çözüm"}),h("ol",{class:"steps"},e.cozum.map(function(s){return h("li",{text:s})})),
     e.dogru&&h("p",null,h("strong",{text:"Doğru cevap: "}),e.dogru),
     h("div",{class:"rule",text:e.kural}),
-    e.kokler&&e.kokler.length>0&&h("p",{class:"small"},h("strong",{text:"Kök neden: "}),e.kokler.join(", ")),boardBtn(e)];
+    e.kokler&&e.kokler.length>0&&h("p",{class:"small"},h("strong",{text:"Kök neden: "}),e.kokler.join(", ")),boardBtn(e)||boardHint(e)];
 }
 function statusPill(e){return e.box>=4?h("span",{class:"pill good",text:"Yenildi"}):e.due<=day()?h("span",{class:"pill red",text:"Bugün tekrar"}):h("span",{class:"pill",text:"Tekrar: "+nice(e.due)})}
 function renderToday(){
@@ -1120,7 +1121,7 @@ function renderToday(){
     h("div",null,ls.map(function(x){return h("div",{class:"topic"},h("span",{text:x.ders+" · "+x.konu}),h("span",{class:"pill red",text:x.hata}))})),
     h("p",{class:"small muted",text:"Çözümler ve teşhisler Defter sekmesinde."}),
     h("button",{class:"btn",type:"button",onclick:function(){start(ls.map(function(x){return x.id}))},text:"İkiz soruları şimdi çöz"})))}
-  $("addForm").style.display=session?"none":"";
+  $("addForm").style.display="none";
 }
 var bookDers="",bookN=40;
 function renderBook(){
