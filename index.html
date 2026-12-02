@@ -1038,7 +1038,7 @@ function gemSplit(pcm,rate,parts){ // sesi adımlara böl: baştaki fazladan kon
   var first=0,last=E.length-1;while(first<E.length&&E[first]<thr)first++;while(last>0&&E[last]<thr)last--;
   var T0=first*0.02,t1=(last+1)*0.02,cand=[],st=-1;
   for(k=first;k<=last+1;k++){var sil=k<=last&&E[k]<thr;if(sil){if(st<0)st=k}else if(st>=0){if(k-st>=8)cand.push({m:(st+k)/2*0.02,l:(k-st)*0.02,e:k*0.02});st=-1}}
-  var lens=idx.map(function(i){return parts[i].length}),tot=0;lens.forEach(function(x){tot+=x});
+  var lens=idx.map(function(i){return spoken(parts[i]).length}),tot=0;lens.forEach(function(x){tot+=x});
   function solve(t0){var exp=[],acc=0;for(var a=0;a<n-1;a++){acc+=lens[a];exp.push(t0+(t1-t0)*acc/tot)}
     var C=cand.filter(function(c){return c.m>t0+0.3}),M=C.length,sig=Math.max(0.6,(t1-t0)/Math.max(1,n)*0.5);
     if(n<2)return {cuts:[],v:0};
@@ -1046,7 +1046,7 @@ function gemSplit(pcm,rate,parts){ // sesi adımlara böl: baştaki fazladan kon
     var sc=function(a,c){var z=(C[c].m-exp[a])/sig;return Math.min(C[c].l,1.0)*2-z*z*0.6},F=[],B=[];
     for(var a2=0;a2<n-1;a2++){F.push(new Float64Array(M).fill(-1e18));B.push(new Int32Array(M).fill(-1));var bv=-1e18,bj=-1;
       for(var c=0;c<M;c++){if(a2>0&&c>0&&F[a2-1][c-1]>bv){bv=F[a2-1][c-1];bj=c-1}if(a2===0)F[0][c]=sc(0,c);else if(bj>=0){F[a2][c]=bv+sc(a2,c);B[a2][c]=bj}}}
-    var best=-1e18,bi=-1;for(c=0;c<M;c++)if(F[n-2][c]>best){best=F[n-2][c];bi=c}var cuts=[];for(a2=n-2;a2>=0;a2--){cuts[a2]=C[bi].m;bi=B[a2][bi]}return {cuts:cuts,v:best}}
+    var best=-1e18,bi=-1;for(c=0;c<M;c++)if(F[n-2][c]>best){best=F[n-2][c];bi=c}if(bi<0)return {cuts:exp.slice(),v:-1e9};var cuts=[];for(a2=n-2;a2>=0;a2--){cuts[a2]=C[bi].m;bi=B[a2][bi];if(bi<0&&a2>0)return {cuts:exp.slice(),v:-1e9}}return {cuts:cuts,v:best}}
   var opts=[{t0:T0,pen:0}];cand.forEach(function(c){if(c.e<T0+(t1-T0)*0.6&&c.l>=0.3)opts.push({t0:c.e,pen:0.05*(c.e-T0)})});
   var win=null;opts.forEach(function(o){var r=solve(o.t0);r.v-=o.pen+3*Math.abs(Math.log(Math.max(1,tot)/Math.max(0.5,t1-o.t0)/14));r.t0=o.t0;if(!win||r.v>win.v)win=r}); // konuşma hızı da hesaba katılır (~14 harf/sn)
   var segs={},prev=Math.max(0,win.t0-0.05);
@@ -1109,7 +1109,7 @@ function gemChunk(a,parts){var segs=gemSplit(a.pcm,a.rate,parts),sq=gemSqueeze(a
 function gemText(parts){return "Sıcak ve sabırlı bir öğretmen sesiyle, her paragraftan sonra bir saniye durarak oku:\n\n"+parts.filter(Boolean).map(function(p){return spoken(p)}).join("\n\n")}
 function gemPrepare(){ // hızlı başlangıç: ilk adımların sesi küçük bir istekle hemen gelir, kalanı aynı anda arka planda hazırlanır
   var k=gemKey();if(GEM.cur&&GEM.cur.k===k)return Promise.resolve(GEM.cur);if(GEM.pend&&GEM.pend.k===k)return GEM.pend.p;
-  var p=audGet(k).then(function(v){if(v){var vp=new Float32Array(v.pcm);GEM.cur={k:k,pcm:vp,rate:v.rate,segs:gemSplit(vp,v.rate,gemParts())};return GEM.cur}
+  var p=audGet(k).then(function(v){if(v&&v.segs&&Object.keys(v.segs).length){GEM.cur={k:k,pcm:new Float32Array(v.pcm),rate:v.rate,segs:v.segs};return GEM.cur} // kayıtlı ses: kaydederken (boşluklar kısaltılmadan önce) yapılmış doğru bölmeyi kullan; kısaltılmış seste yeniden bölmek paragraf ile cümle arasını karıştırıyordu
     var parts=gemParts(),n=parts.length,tot=0,acc=0,m=0,ne=parts.filter(Boolean).length;parts.forEach(function(x){tot+=x.length});
     var cA=0;while(m<n&&(acc<tot*0.22||!parts[m]||cA<2)){if(parts[m])cA++;acc+=parts[m].length;m++} // ilk parça en az iki adım
     var save=function(c){GEM.cur=c;audPut(k,{pcm:c.pcm.buffer.slice(0),rate:c.rate,segs:c.segs,ts:Date.now()});return c};
