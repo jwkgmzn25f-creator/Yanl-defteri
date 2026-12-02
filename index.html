@@ -121,6 +121,7 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
 .tb-top h2{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-board{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
 .tb-board svg{width:100%;max-width:980px;height:auto;margin:0 auto;background:var(--surface);border:1px solid var(--rule);border-radius:12px;display:block}
+.tb-board svg.fit{width:100%;height:100%;max-width:none} /* fotoğraflı soru ekrana tam sığar */
 .tb-cap{min-height:3.4em;max-height:26vh;overflow:auto;padding:10px 16px;font-size:16.5px;line-height:1.45;background:var(--surface);border-top:1px solid var(--rule)}
 .tb-gbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px;border:2px solid var(--red,#c62828);border-radius:12px;background:var(--paper);font-size:15px;line-height:1.4}
 .tb-gbox p{margin:0;flex-basis:100%;text-align:center}
@@ -679,7 +680,7 @@ function coach(btn,out){
 }
 
 /* ---------- tahta: adım adım yazılan, çizilen, sesli anlatım ---------- */
-var TB={run:0,fast:false,sp:1,voiceOn:true,steps:[],i:0,playing:false,ov:null,svg:null,g:null,pen:null,L:null},VO={list:[],voice:null};
+var TB={aud:0,resume:null,run:0,fast:false,sp:1,voiceOn:true,steps:[],i:0,playing:false,ov:null,svg:null,g:null,pen:null,L:null},VO={list:[],voice:null};
 try{TB.sp=+localStorage.getItem("yd-hiz")||1;TB.voiceOn=localStorage.getItem("yd-sessiz")!=="1"}catch(x){}
 var TCOL={mavi:"var(--pen)",kirmizi:"var(--red)",yesil:"var(--good)",siyah:"var(--ink)"};
 function tcol(c,d){return TCOL[c]?c:d}
@@ -692,7 +693,7 @@ var TB_FOTO='Fotoğraf üstü işlemler (koordinatlar fotoğrafa göre yüzde: x
  '{"t":"foto_daire","x":sol,"y":üst,"g":genişlik,"h":yükseklik,"renk":"kirmizi"|"mavi"|"yesil"} (fotoğraftaki bir yeri, örneğin bir veriyi, bir açıyı ya da istenen yeri daire içine al)\n'+
  '{"t":"foto_alti","x":sol,"y":üst,"g":genişlik,"h":yükseklik} (bir ifadenin altını çiz)\n'+
  '{"t":"foto_ok","x1":sayı,"y1":sayı,"x2":sayı,"y2":sayı,"ok":true} (ok; "ok":false ise düz yardımcı çizgi, örneğin şekle çizilen yükseklik)\n'+
- '{"t":"foto_yaz","metin":en çok 30 karakter,"x":sayı,"y":sayı,"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan isaretle ya da ustunu_ciz yapacaksan)} (fotoğrafın ÜSTÜNE, ilgili yerin yanındaki boşluğa el yazısıyla yaz; x,y yazının ortası)\n'+
+ '{"t":"foto_yaz","metin":en çok 30 karakter,"x":sayı,"y":sayı,"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan isaretle ya da ustunu_ciz yapacaksan)} (yalnızca fotoğraftaki BOŞ beyaz alana ya da sağ kenar şeridine yaz; x,y yazının ortası; kenar şeridinde x yazının sol başı)\n'+
  '{"t":"isaretle","satir":id} ve {"t":"ustunu_ciz","satir":id} foto_yaz ile yazdığın satırlarda da çalışır.\n';
 var TB_FMT='Yalnızca şu JSON nesnesini döndür: {"baslik": kısa başlık, "adimlar": [6-14 adım]}. Her adım: {"soz": bu adımda tahtaya yazıp çizerken söyleyeceğin 1-3 cümle, "ciz": [bu adımda sırayla yapılacak çizim işlemleri, en çok 7]}.\n'+
  'Çizim işlemleri:\n{"t":"yaz","metin":tahtaya yazılacak tek satır (en çok 38 karakter),"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan işaretleyeceksen)}\n'+
@@ -715,6 +716,9 @@ function tbPrompt(e,t,chosen,noImg,base){base=base||{};var onP=!!(base.img&&!noI
    (onP?"- Sorunun FOTOĞRAFI tahtanın tamamı. Bir öğretmenin soru kâğıdının ÜSTÜNE kalemle çözmesi gibi her şeyi fotoğrafın ÜZERİNDE yap. 'yaz' işlemini HİÇ KULLANMA; fotoğrafın altına hiçbir şey yazma. Soruyu yeniden yazma, şekli yeniden çizme.\n"+
     "- İlk adımda verileri ve istenen yeri foto_daire ya da foto_alti ile işaretle. Şekil varsa ilgili kenar ve açıları fotoğrafta işaretle, yardımcı çizgileri foto_ok (ok:false) ile fotoğrafın üstüne çiz.\n"+
     "- Bütün işlemleri, ara sonuçları ve bulunan değerleri foto_yaz ile fotoğraftaki BOŞ yerlere yaz: kenar boşlukları, şeklin yanı, satır araları, şıkların yanı. Her yazı ilgili yerin hemen yanında olsun; soru metninin ve şeklin üstüne binmesin. Uzun işlemi birkaç foto_yaz'a böl ve alt alta yaz (y'yi 5-7 artırarak).\n"+
+    "- YAZI KURALI (çok önemli): Şeklin, grafiğin, tablonun, soru metninin ve şıkların ÜSTÜNE ASLA yazı yazma. Şeklin üzerine yalnızca ÇİZGİ çiz: yardımcı çizgi, ok, daire, alt çizgi. "+
+    "Yazıları yalnızca fotoğraftaki gerçekten boş beyaz alanlara yaz. Emin olmadığın her yazıyı ve bütün işlem satırlarını fotoğrafın SAĞINDAKİ boş kenar şeridine yaz: x=104 ver (yazı oradan sağa doğru başlar), "+
+    "y'yi 7-9 artırarak alt alta sırala, her satır en çok 20 karakter. Şekildeki bir yere değinmek için kenar şeridindeki yazıdan o yere foto_ok çizebilirsin.\n"+
     "- Yerleri fotoğrafa dikkatle bakarak, yüzde koordinatla ver.\n"+TB_FOTO:
     base.img?"- Sorunun fotoğrafı tahtanın en üstünde duruyor ama sana gönderilemedi. Soruyu yeniden yazma. Şekil gerekiyorsa alta, kendi koordinatlarınla adım adım kur.\n":
     "- Soru metni"+(base.sekil?" ve şekli":"")+" tahtanın en üstünde zaten yazılı"+(base.sekil?" ve çizili":"")+". Soruyu yeniden yazma"+(base.sekil?", şekli yeniden çizme. Şekildeki hazır noktaları ("+names+") aynı koordinatlarla kullanarak ÜZERİNE çiz: kenar, aci, isaretle, etiket; yeni nokta gerekiyorsa nokta ile ekle. Bulduğun her değeri etiket ile şekle yaz":"")+". İlk adımda verilenleri ve istenen yeri vurgula.\n")+
@@ -728,6 +732,7 @@ function tbPrompt(e,t,chosen,noImg,base){base=base||{};var onP=!!(base.img&&!noI
    "- metin: tahtaya yazılan kısa satırlar; uzun işlemi birkaç satıra böl. Matematiği Unicode düz metinle yaz (x², √, π, ≤, °); LaTeX yok.\n"+TB_FMT;
 }
 function pc(v){v=num(v);return v==null?null:Math.max(0,Math.min(100,v))}
+function pcx(v){v=num(v);return v==null?null:Math.max(0,Math.min(150,v))} // x: 0-100 fotoğraf, 100-150 sağ kenar şeridi
 function cleanBoard(r,base,foto){
   if(!r||!Array.isArray(r.adimlar))return null;var nm={},ids={},steps=[];
   if(base&&base.sekil)base.sekil.noktalar.forEach(function(q){nm[q.ad]=1});
@@ -742,8 +747,8 @@ function cleanBoard(r,base,foto){
         if(pts.length>1)ops.push({t:t,noktalar:pts,kesikli:!!o.kesikli,renk:tcol(o.renk,"mavi")})}
       else if(t==="eksen")ops.push({t:t});
       else if(foto&&(t==="foto_daire"||t==="foto_alti")&&pc(o.x)!=null&&pc(o.y)!=null)ops.push({t:t,x:pc(o.x),y:pc(o.y),g:pc(o.g)||4,h:pc(o.h)||3,renk:tcol(o.renk,"kirmizi")});
-      else if(foto&&t==="foto_ok"&&pc(o.x1)!=null&&pc(o.y1)!=null&&pc(o.x2)!=null&&pc(o.y2)!=null)ops.push({t:t,x1:pc(o.x1),y1:pc(o.y1),x2:pc(o.x2),y2:pc(o.y2),ok:o.ok!==false,renk:tcol(o.renk,"kirmizi")});
-      else if(foto&&t==="foto_yaz"&&o.metin&&pc(o.x)!=null&&pc(o.y)!=null){var fid=o.id!=null&&o.id!==""?str(o.id,16):null;if(fid)ids[fid]=1;ops.push({t:t,metin:str(o.metin,40),x:pc(o.x),y:pc(o.y),renk:tcol(o.renk,"kirmizi"),id:fid})}
+      else if(foto&&t==="foto_ok"&&pcx(o.x1)!=null&&pc(o.y1)!=null&&pcx(o.x2)!=null&&pc(o.y2)!=null)ops.push({t:t,x1:pcx(o.x1),y1:pc(o.y1),x2:pcx(o.x2),y2:pc(o.y2),ok:o.ok!==false,renk:tcol(o.renk,"kirmizi")});
+      else if(foto&&t==="foto_yaz"&&o.metin&&pcx(o.x)!=null&&pc(o.y)!=null){var fid=o.id!=null&&o.id!==""?str(o.id,16):null;if(fid)ids[fid]=1;ops.push({t:t,metin:str(o.metin,40),x:pcx(o.x),y:pc(o.y),renk:tcol(o.renk,"kirmizi"),id:fid})}
       else if(t==="etiket"&&o.metin&&x!=null&&y!=null)ops.push({t:t,metin:str(o.metin,24),x:x,y:y,renk:tcol(o.renk,"kirmizi")});
       else if(t==="isaretle"||t==="ustunu_ciz"){var c=tcol(o.renk,t==="isaretle"?"kirmizi":"kirmizi"),s=o.satir!=null?str(o.satir,16):null;
         if(s&&ids[s])ops.push({t:t,satir:s,renk:c});
@@ -752,7 +757,7 @@ function cleanBoard(r,base,foto){
           if(k.length===2&&nm[k[0]]&&nm[k[1]])ops.push({t:t,kenar:k,renk:c})}}
     });
     var soz=str(st.soz,600).trim();if(soz||ops.length)steps.push({soz:soz,ops:ops})});
-  return steps.length>=2?{v:3,foto:!!foto,baslik:str(r.baslik,80),adimlar:steps}:null;
+  return steps.length>=2?{v:4,foto:!!foto,baslik:str(r.baslik,80),adimlar:steps}:null;
 }
 /* yerleşim: şekil üstte, yazılar altta satır satır */
 function tbWrap(t,max){var w=t.split(/\s+/),out=[],cur="";w.forEach(function(x){if(cur&&(cur+" "+x).length>max){out.push(cur);cur=x}else cur=cur?cur+" "+x:x});if(cur)out.push(cur);return out.length?out:[""]}
@@ -766,8 +771,10 @@ function baseOps(f){if(!f)return [];var o=[];if(f.eksen)o.push({t:"eksen"});
 function tbLayout(sc){
   var B=TB.base||{},xs=[],ys=[],P={},axis=false,rows=0,fig=false,W=TB.box&&TB.box.clientWidth&&TB.box.clientWidth<620?640:1000,mx=W<1000?29:40,y=24;
   var L={W:W,rowH:62,fs:42};
-  if(B.img){var ratio=B.img.h/B.img.w,iw=W-60,ih=iw*ratio,cap=W<1000?820:1000;if(ih>cap){ih=cap;iw=ih/ratio}
-    var ix=(W-iw)/2,iy=y;L.img={x:ix,y:iy,w:iw,h:ih};L.PX=function(v){return ix+v/100*iw};L.PY=function(v){return iy+v/100*ih};y+=ih+28}
+  // sağ kenar şeridi: Claude yazıyı şeklin üstüne değil, fotoğrafın yanındaki boşluğa (x>100) yazabilsin
+  var wide=sc.adimlar.some(function(st){return st.ops.some(function(o){return (o.t==="foto_yaz"&&o.x>100)||(o.t==="foto_ok"&&(o.x1>100||o.x2>100))})}),mg=wide?0.5:0;
+  if(B.img){var ratio=B.img.h/B.img.w,iw=(W-60)/(1+mg),ih=iw*ratio,cap=W<1000?820:1000;if(ih>cap){ih=cap;iw=ih/ratio}
+    var ix=(W-iw*(1+mg))/2,iy=y;L.img={x:ix,y:iy,w:iw,h:ih,mw:iw*mg};L.PX=function(v){return ix+v/100*iw};L.PY=function(v){return iy+v/100*ih};y+=ih+28}
   if(B.metin){var ql=[];B.metin.split("\n").forEach(function(par){ql=ql.concat(tbWrap(par,W<1000?40:56))});ql=ql.slice(0,14);L.q={y:y,lines:ql,rowH:40};y+=ql.length*40+18}
   baseOps(B.sekil).concat([].concat.apply([],sc.adimlar.map(function(st){return st.ops}))).forEach(function(o){
     if(o.t==="nokta"){P[o.ad]=o;xs.push(o.x);ys.push(o.y);fig=true}
@@ -783,7 +790,7 @@ function tbLayout(sc){
     var pad=axis?Math.max(w,hh)*0.08:0,s=Math.min((W-(W<1000?120:200))/(w+2*pad),Math.min(520,W*0.75)/(hh+2*pad)),fw=(w+2*pad)*s,fh=(hh+2*pad)*s,ox=(W-fw)/2+pad*s,oy=y+50+pad*s;
     L.X=function(x){return ox+(x-x0)*s};L.Y=function(v){return oy+(y1-v)*s};L.s=s;L.box=[x0-pad,x1+pad,y0-pad,y1+pad];
     L.cx=L.X((x0+x1)/2);L.cy=L.Y((y0+y1)/2);y+=fh+110}
-  L.top=y+4;L.H=Math.max(L.top+rows*L.rowH+60,420);return L;
+  L.top=y+4;L.fit=!!L.img&&!rows&&!fig&&!L.q;L.H=L.fit?L.img.y+L.img.h+24:Math.max(L.top+rows*L.rowH+60,420);return L;
 }
 /* çizim yardımcıları: hafif titrek, elle çizilmiş çizgiler */
 function rnd(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
@@ -845,7 +852,8 @@ function tbOp(o,R){ // bir çizim işlemini parçalara böler: [{d,f}]
       if(o.ok){var an=Math.atan2(by5-ay5,bx5-ax5),hl5=18;d5+=" M"+bx5.toFixed(1)+" "+by5.toFixed(1)+" L"+(bx5-hl5*Math.cos(an-0.45)).toFixed(1)+" "+(by5-hl5*Math.sin(an-0.45)).toFixed(1)+
         " M"+bx5.toFixed(1)+" "+by5.toFixed(1)+" L"+(bx5-hl5*Math.cos(an+0.45)).toFixed(1)+" "+(by5-hl5*Math.sin(an+0.45)).toFixed(1)}
       segs.push(strokeSeg(d5,fc,3.6,1.3,!o.ok))}
-    else if(o.t==="foto_yaz"){var ws=writeSeg(o.metin,PX(o.x),PY(o.y)+10,o.metin.length>16?30:34,fc,o.x<22?"start":o.x>78?"end":"middle");ws.el.style.paintOrder="stroke";ws.el.style.stroke="#fff";ws.el.style.strokeWidth="7px";ws.el.style.strokeLinejoin="round";segs.push(ws);o._els=[ws];if(o.id)TB.ids[o.id]=o}}
+    else if(o.t==="foto_yaz"){var fy=PY(o.y)+10;if(o.x>100){while(TB.M.some(function(r){return Math.abs(r-fy)<32}))fy+=32;TB.M.push(fy)} // kenar şeridinde üst üste binme
+      var ws=writeSeg(o.metin,PX(o.x),fy,o.x>100?28:o.metin.length>16?30:34,fc,o.x>100||o.x<22?"start":o.x>78?"end":"middle");ws.el.style.paintOrder="stroke";ws.el.style.stroke="#fff";ws.el.style.strokeWidth="7px";ws.el.style.strokeLinejoin="round";segs.push(ws);o._els=[ws];if(o.id)TB.ids[o.id]=o}}
   else if(o.t==="isaretle"||o.t==="ustunu_ciz"){var col=TCOL[o.renk];
     if(o.satir){var w=TB.ids[o.satir];if(!w||!w._els)return segs;var b0=w._els[0].bb,b1=w._els[w._els.length-1].bb,x0=Math.min(b0.x,b1.x),x1=Math.max(b0.x+b0.width,b1.x+b1.width),y0=b0.y,y1=b1.y+b1.height;
       if(o.t==="ustunu_ciz")w._els.forEach(function(s){var b=s.bb,yy=b.y+b.height*0.55;segs.push(strokeSeg(rough(b.x-6,yy+3,b.x+b.width+6,yy-3,R),col,4,2.2))});
@@ -856,15 +864,15 @@ function tbOp(o,R){ // bir çizim işlemini parçalara böler: [{d,f}]
   return segs;
 }
 function tbClear(){
-  var L=TB.L,s=sv("svg",{viewBox:"0 0 "+L.W+" "+L.H,role:"img","aria-label":"Tahta"}),df=sv("defs",{}),pt=sv("pattern",{id:"tbgrid",width:40,height:40,patternUnits:"userSpaceOnUse"}),pl=sv("path",{d:"M40 0H0V40",fill:"none","stroke-width":1.2});
+  var L=TB.L,s=sv("svg",{viewBox:"0 0 "+L.W+" "+L.H,role:"img","aria-label":"Tahta","class":L.fit?"fit":""}),df=sv("defs",{}),pt=sv("pattern",{id:"tbgrid",width:40,height:40,patternUnits:"userSpaceOnUse"}),pl=sv("path",{d:"M40 0H0V40",fill:"none","stroke-width":1.2});
   pl.style.stroke="var(--grid)";pt.appendChild(pl);df.appendChild(pt);s.appendChild(df);var bg=sv("rect",{x:0,y:0,width:L.W,height:L.H,fill:"url(#tbgrid)"});s.appendChild(bg);
-  if(L.img){var fr=sv("rect",{x:L.img.x-6,y:L.img.y-6,width:L.img.w+12,height:L.img.h+12,rx:10,fill:"#fff"});fr.style.stroke="var(--rule)";s.appendChild(fr);
+  if(L.img){var fr=sv("rect",{x:L.img.x-6,y:L.img.y-6,width:L.img.w+(L.img.mw||0)+12,height:L.img.h+12,rx:10,fill:"#fff"});fr.style.stroke="var(--rule)";s.appendChild(fr);
     s.appendChild(sv("image",{href:TB.base.img.url,x:L.img.x,y:L.img.y,width:L.img.w,height:L.img.h,preserveAspectRatio:"xMidYMid meet"}))}
   if(L.q)L.q.lines.forEach(function(ln,i){var tx=sv("text",{x:40,y:L.q.y+(i+1)*L.q.rowH-10},ln);tx.style.cssText="font-family:var(--body);font-size:28px;font-weight:500;fill:var(--ink)";s.appendChild(tx)});
   if((L.fig||L.img||L.q)&&TB.steps.some(function(st){return st.ops.some(function(o){return o.t==="yaz"})})){var sep=sv("line",{x1:30,x2:L.W-30,y1:L.top-4,y2:L.top-4,"stroke-width":2,"stroke-dasharray":"2 10","stroke-linecap":"round"});sep.style.stroke="var(--rule)";s.appendChild(sep)}
   TB.g=sv("g",{});s.appendChild(TB.g);TB.pen=sv("g",{});var pc=sv("circle",{r:7});pc.style.fill="var(--red)";var pr=sv("circle",{r:14,fill:"none","stroke-width":2});pr.style.stroke="var(--red)";pr.style.opacity=0.35;
   TB.pen.appendChild(pr);TB.pen.appendChild(pc);TB.pen.style.opacity=0;TB.pen.style.transition="opacity .2s";s.appendChild(TB.pen);
-  TB.P={};TB.E={};TB.ids={};TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;
+  TB.P={};TB.E={};TB.ids={};TB.M=[];TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;
   if(TB.base&&TB.base.sekil){var f0=TB.fast,R0=rnd(7);TB.fast=true;baseOps(TB.base.sekil).forEach(function(o){tbOp(o,R0).forEach(function(q){q.f(1)})});TB.fast=f0;penAt(0,0,false)}
 }
 function runStep(i,my){var st=TB.steps[i],R=rnd(i*97+13),chain=Promise.resolve();
@@ -967,7 +975,7 @@ function gemPrepare(){
   return audGet(k).then(function(v){if(v){GEM.cur={k:k,pcm:new Float32Array(v.pcm),rate:v.rate,segs:v.segs};return GEM.cur}
     var parts=gemParts(),body=parts.filter(Boolean).map(function(p){return spoken(p)}).join("\n\n");
     var text="Aşağıdaki metni sıcak, sabırlı ve doğal bir Türk öğretmen gibi, yanındaki öğrenciye anlatır gibi, akıcı ve tane tane Türkçe oku. "+
-      "Her paragrafın sonunda yaklaşık bir buçuk saniye tamamen sessiz dur. Paragrafları atlama, kelime ekleme, başlık okuma.\n\n"+body;
+      "Paragraflar arasında yalnızca kısa bir nefes payı (yarım saniye) bırak, uzun durma. Paragrafları atlama, kelime ekleme, başlık okuma.\n\n"+body;
     return gemFetch(text).then(function(a){var segs=gemSplit(a.pcm,a.rate,parts);
       GEM.cur={k:k,pcm:a.pcm,rate:a.rate,segs:segs};audPut(k,{pcm:a.pcm.buffer.slice(0),rate:a.rate,segs:segs,ts:Date.now()});return GEM.cur})})
 }
@@ -1024,19 +1032,36 @@ function handleDeepLink(){var m=/^#oynat=(.+)$/.exec(location.hash);if(!m)return
     return job.then(function(){mirror();render();openBoard(e,t)})})
   .catch(function(){$("status").textContent="Claude defterinden gelen bağlantı okunamadı. Yedek dosyasıyla aktarmayı dene."})}
 /* oynatıcı */
-function tbGo(i){var my=++TB.run;hush();drawUpTo(i);TB.i=i;TB.playing=true;TB.end=false;tbUi();
+function tbGo(i){var rs=TB.resume,my=++TB.run;hush();TB.resume=rs;drawUpTo(i);TB.i=i;TB.playing=true;TB.end=false;tbUi();
   if(GEM.failK&&GEM.failK!==gemKey())GEM.failK=null;
   if(gemOn()&&!GEM.failK&&!(GEM.cur&&GEM.cur.k===gemKey())){tbCap("Doğal ses hazırlanıyor (Gemini)... İlk seferde 10-30 saniye sürebilir.");
     return gemPrepare().then(function(){if(my===TB.run)tbGo(TB.i)},function(err){GEM.failK=gemKey();GEM.err=gemMsg(err);if(my!==TB.run)return;tbCap(GEM.err);tbUi();setTimeout(function(){if(my===TB.run)tbGo(TB.i)},3500)})}
+  if(gemOn()&&!GEM.failK&&GEM.cur&&GEM.cur.k===gemKey()&&!GEM.noEl)return tbPlayGem(i);
   (function loop(){if(my!==TB.run)return;if(TB.i>=TB.steps.length){TB.i=TB.steps.length-1;TB.playing=false;TB.end=true;tbCap("Anlatım bitti. İstersen adımlara geri dönüp tekrar dinleyebilirsin.");return tbUi()}
     var st=TB.steps[TB.i];tbCap(st.soz);tbUi();
     Promise.all([runStep(TB.i,my),say(st.soz,my)]).then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
 }
-function tbShow(i){TB.run++;hush();TB.playing=false;TB.end=false;i=Math.max(0,Math.min(TB.steps.length-1,i));drawUpTo(i+1);TB.i=i;tbCap(TB.steps[i].soz);tbUi()}
-function tbPause(){TB.run++;hush();TB.playing=false;penAt(0,0,false);tbUi()}
+function gemStarts(){var c=GEM.cur,s=[],last=0;for(var k=0;k<TB.steps.length;k++){var sg=c.segs[k];if(sg){s[k]=sg[0];last=sg[1]}else s[k]=last}return s}
+function tbPlayGem(i){ // video gibi: tek ses dosyası kesintisiz çalar, adımlar sesin zamanına göre çizilir
+  var c=GEM.cur,el=gemEl(),u=gemWav(c),st=gemStarts(),n=TB.steps.length,tok=++TB.aud,at=TB.resume&&TB.resume.i===i?TB.resume.t:st[i];TB.resume=null;
+  TB.playing=true;TB.end=false;
+  function enter(k,anim){TB.i=k;TB.run++;drawUpTo(k);tbCap(TB.steps[k].soz);tbUi();if(anim)runStep(k,TB.run);else{TB.run++;drawUpTo(k+1)}}
+  function stop(){if(tok===TB.aud){TB.aud++;try{TB.resume={i:TB.i,t:el.currentTime}}catch(x){}}try{el.pause()}catch(x){}}
+  function fin(){if(tok!==TB.aud)return;TB.aud++;TB.playing=false;TB.end=true;tbCap("Anlatım bitti. İstersen adımlara geri dönüp tekrar dinleyebilirsin.");tbUi()}
+  function tick(){if(tok!==TB.aud)return;var t=el.currentTime;
+    while(TB.i+1<n&&t>=st[TB.i+1]-0.05)enter(TB.i+1,true);
+    if(el.ended||(!el.paused&&t>=el.duration-0.05))return fin();requestAnimationFrame(tick)}
+  function go(){if(tok!==TB.aud)return;try{el.currentTime=at}catch(x){}el.playbackRate=Math.max(0.8,Math.min(1.25,TB.sp));
+    enter(i,at<=st[i]+0.05);GEM.elStop=stop;
+    var pp=el.play();if(pp&&pp.catch)pp.catch(function(){if(tok!==TB.aud)return;TB.aud++;GEM.noEl=true;tbGo(i)}); // <audio> açılmazsa adım adım moda dön
+    el.onended=fin;requestAnimationFrame(tick)}
+  if(el.src!==u){el.src=u;var ok=false;var ld=function(){if(ok)return;ok=true;el.removeEventListener("loadedmetadata",ld);go()};el.addEventListener("loadedmetadata",ld);el.load();setTimeout(ld,1500)}else go();
+}
+function tbShow(i){TB.resume=null;TB.run++;hush();TB.playing=false;TB.end=false;i=Math.max(0,Math.min(TB.steps.length-1,i));drawUpTo(i+1);TB.i=i;tbCap(TB.steps[i].soz);tbUi()}
+function tbPause(){TB.run++;hush();TB.playing=false;penAt(0,0,false);if(TB.resume)drawUpTo(TB.i+1);tbUi()}
 function tbCap(t){if(TB.cap)TB.cap.textContent=t||""}
 function tbUi(){var c=TB.ctl;if(!c||!TB.steps.length)return;var n=TB.steps.length;gemBox(c);
-  c.play.textContent=TB.playing?"Duraklat":TB.end?"Baştan oynat":TB.started?"Bu adımı oynat":"Oynat";c.n.textContent=(TB.i+1)+" / "+n;c.prev.disabled=TB.i<=0;c.next.disabled=TB.i>=n-1;
+  c.play.textContent=TB.playing?"Duraklat":TB.end?"Baştan oynat":TB.resume?"Devam et":TB.started?"Bu adımı oynat":"Oynat";c.n.textContent=(TB.i+1)+" / "+n;c.prev.disabled=TB.i<=0;c.next.disabled=TB.i>=n-1;
   var vs=c.voice;vs.textContent="";if(GEM.key)vs.append(h("option",{value:"__gem",text:"Gemini doğal ses"}));if(TB.tts)vs.append(h("option",{value:"__claude",text:"Claude sesi (doğal)"}));
   VO.list.forEach(function(v){vs.append(h("option",{value:v.name,text:v.name.replace(/\s*\(.*\)$/,"")+(/premium|enhanced|gelişmiş|neural|natural/i.test(v.name)?" (gelişmiş)":"")}))});
   vs.append(h("option",{value:"",text:"Sessiz (altyazı)"}));
@@ -1055,7 +1080,7 @@ function gemBox(c){var g=c.gbox,st=!GEM.key?"nokey":!gemOn()?"off":GEM.failK&&GE
   else if(st==="off")g.append(h("p",{text:"Şu an cihaz sesi seçili, bu yüzden Yelda okuyor."}),h("button",{class:"btn",type:"button",text:"Gemini doğal sesine geç",onclick:function(){gemUnlock();on()}}));
   else g.append(h("p",null,h("strong",{text:"Gemini sesi alınamadı: "}),GEM.err),h("button",{class:"btn line",type:"button",text:"Gemini'yi tekrar dene",onclick:function(){gemUnlock();on()}}));
 }
-function tbClose(){TB.run++;hush();if(TB.ac)try{TB.ac.abort()}catch(x){}if(TB.ov)TB.ov.remove();TB.ov=null;TB.ctl=null;document.body.style.overflow="";clearInterval(TB.tk);if(TB.dirty){TB.dirty=false;if(session)render()}}
+function tbClose(){TB.resume=null;TB.run++;hush();if(TB.ac)try{TB.ac.abort()}catch(x){}if(TB.ov)TB.ov.remove();TB.ov=null;TB.ctl=null;document.body.style.overflow="";clearInterval(TB.tk);if(TB.dirty){TB.dirty=false;if(session)render()}}
 function openBoard(e,t,chosen){
   tbClose();var tgt=t||e;
   var ov=h("div",{class:"tb-ov",role:"dialog","aria-modal":"true","aria-label":"Tahtada anlatım"}),title=h("h2",{text:"Tahtada anlatım"}),
@@ -1073,7 +1098,7 @@ function openBoard(e,t,chosen){
     var first=!TB.started;TB.started=true;tbGo(TB.end||first?0:TB.i)});
   C.prev.addEventListener("click",function(){TB.playing?tbGo(Math.max(0,TB.i-1)):tbShow(TB.i-1)});
   C.next.addEventListener("click",function(){TB.started=true;TB.playing?tbGo(Math.min(TB.steps.length-1,TB.i+1)):tbShow(TB.i+1)});
-  C.sp.addEventListener("change",function(){TB.sp=+C.sp.value||1;try{localStorage.setItem("yd-hiz",String(TB.sp))}catch(x){}});
+  C.sp.addEventListener("change",function(){TB.sp=+C.sp.value||1;try{if(GEM.el)GEM.el.playbackRate=Math.max(0.8,Math.min(1.25,TB.sp))}catch(x){}try{localStorage.setItem("yd-hiz",String(TB.sp))}catch(x){}});
   C.voice.addEventListener("change",function(){var v=C.voice.value;TB.voiceOn=!!v;TB.claude=v==="__claude";TB.gem=v==="__gem";try{localStorage.setItem("yd-gem-off",TB.gem?"0":"1")}catch(x){}if(v==="__gem"){tbUi();return}if(v&&!TB.claude)VO.voice=VO.list.filter(function(x){return x.name===v})[0]||VO.voice;tbUi();
     try{localStorage.setItem("yd-sessiz",v?"0":"1");if(v)localStorage.setItem("yd-ses",v)}catch(x){}if(!v)hush();
     if(v&&!TB.playing){hush();if(TB.claude)TB.tts.speak("Merhaba, sesim böyle duyulacak.",{language:"tr"}).catch(function(){});
