@@ -122,6 +122,9 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
 .tb-board{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
 .tb-board svg{width:100%;max-width:980px;height:auto;margin:0 auto;background:var(--surface);border:1px solid var(--rule);border-radius:12px;display:block}
 .tb-cap{min-height:3.4em;max-height:26vh;overflow:auto;padding:10px 16px;font-size:16.5px;line-height:1.45;background:var(--surface);border-top:1px solid var(--rule)}
+.tb-gbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px;border:2px solid var(--red,#c62828);border-radius:12px;background:var(--paper);font-size:15px;line-height:1.4}
+.tb-gbox p{margin:0;flex-basis:100%;text-align:center}
+.tb-gbox input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;min-width:0;flex:1 1 220px;max-width:340px}
 .tb-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--surface)}
 .tb-ctl select{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:6px;min-height:44px;max-width:190px}
 .tb-ctl .btn{min-width:84px}
@@ -895,7 +898,12 @@ function gemParts(){return TB.steps.map(function(st){return (st.soz||"").trim()}
 function gemKey(){return "g:"+GEM.voice+":"+gemHash(gemParts().join("\u0001"))}
 function audGet(k){return new Promise(function(res){if(!idb)return res(null);try{var q=idb.transaction("audio").objectStore("audio").get(k);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}})}
 function audPut(k,v){try{if(idb)idb.transaction("audio","readwrite").objectStore("audio").put(v,k)}catch(e){}}
-function gemUnlock(){ // iPad'de ses ancak dokunuşla açılır: bağlamı dokunuşun içinde başlat
+var SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(x){} // iPad sessiz modda da çalsın
+function gemEl(){if(!GEM.el){GEM.el=new Audio();GEM.el.preload="auto";GEM.el.setAttribute("playsinline","");GEM.el.playsInline=true}return GEM.el}
+function gemUnlock(){ // iPad'de ses ancak dokunuşla açılır: ses öğesini ve bağlamı dokunuşun içinde başlat
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(x){}
+  try{var el=gemEl();if(!GEM.elOk){var cur=el.src;el.src=SILENT_WAV;var pp=el.play();if(pp&&pp.then)pp.then(function(){GEM.elOk=true},function(){});else GEM.elOk=true}}catch(x){}
   try{if(!GEM.ctx)GEM.ctx=new (window.AudioContext||window.webkitAudioContext)();if(GEM.ctx.state==="suspended")GEM.ctx.resume();
     var b=GEM.ctx.createBuffer(1,1,22050),s=GEM.ctx.createBufferSource();s.buffer=b;s.connect(GEM.ctx.destination);s.start(0)}catch(x){}}
 /* sessizliklere göre adımlara böl */
@@ -961,7 +969,23 @@ function gemPrepare(){
     return gemFetch(text).then(function(a){var segs=gemSplit(a.pcm,a.rate,parts);
       GEM.cur={k:k,pcm:a.pcm,rate:a.rate,segs:segs};audPut(k,{pcm:a.pcm.buffer.slice(0),rate:a.rate,segs:segs,ts:Date.now()});return GEM.cur})})
 }
+function gemWav(c){if(c.url)return c.url;var n=c.pcm.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  function w(o,str){for(var i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))}
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,c.rate,true);v.setUint32(28,c.rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,c.pcm[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+  c.url=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));return c.url}
+function gemSayEl(c,sg,my){ // <audio> ile çal: iPad'in sessiz düğmesinden etkilenmez
+  var el=gemEl(),u=gemWav(c);
+  return new Promise(function(res,rej){if(my!==TB.run)return res();var done=false,to=null;
+    function fin(){if(done)return;done=true;clearTimeout(to);el.removeEventListener("timeupdate",tu);try{el.pause()}catch(x){}if(GEM.elStop===stop)GEM.elStop=null;setTimeout(res,250)}
+    function stop(){if(done)return;done=true;clearTimeout(to);el.removeEventListener("timeupdate",tu);try{el.pause()}catch(x){}res()}
+    function tu(){if(el.currentTime>=sg[1]-0.03)fin()}
+    function go(){try{el.currentTime=sg[0]}catch(x){}el.playbackRate=Math.max(0.8,Math.min(1.25,TB.sp));el.addEventListener("timeupdate",tu);GEM.elStop=stop;
+      var pp=el.play();to=setTimeout(fin,((sg[1]-sg[0])/el.playbackRate)*1000+2500);
+      if(pp&&pp.catch)pp.catch(function(err){if(done)return;done=true;clearTimeout(to);el.removeEventListener("timeupdate",tu);rej(err)})}
+    if(el.src!==u){el.src=u;var ok=false;function ld(){if(ok)return;ok=true;el.removeEventListener("loadedmetadata",ld);go()}el.addEventListener("loadedmetadata",ld);el.load();setTimeout(ld,1500)}else go()})}
 function gemSay(i,t,my){
+  var c0=GEM.cur;if(c0&&c0.k===gemKey()&&c0.segs[i]&&!GEM.noEl)return gemSayEl(c0,c0.segs[i],my).catch(function(){GEM.noEl=true;return gemSay(i,t,my)});
   var c=GEM.cur;if(!c||c.k!==gemKey()||!c.segs[i])return sayDevice(t,my);
   return new Promise(function(res){if(my!==TB.run)return res();
     try{gemUnlock();var ctx=GEM.ctx;if(!c.buf||c.bufCtx!==ctx){c.buf=ctx.createBuffer(1,c.pcm.length,c.rate);c.bufCtx=ctx;c.buf.copyToChannel?c.buf.copyToChannel(c.pcm,0):c.buf.getChannelData(0).set(c.pcm)}
@@ -969,7 +993,7 @@ function gemSay(i,t,my){
       function fin(){if(!done){done=true;if(GEM.src===src)GEM.src=null;setTimeout(res,250)}}
       src.onended=fin;GEM.src=src;src.start(0,sg[0],Math.max(0.1,sg[1]-sg[0]));setTimeout(fin,((sg[1]-sg[0])/src.playbackRate.value)*1000+2500)}catch(x){res(sayDevice(t,my))}})
 }
-function gemStop(){try{if(GEM.src){GEM.src.onended=null;GEM.src.stop()}}catch(x){}GEM.src=null}
+function gemStop(){try{if(GEM.elStop)GEM.elStop()}catch(x){}try{if(GEM.src){GEM.src.onended=null;GEM.src.stop()}}catch(x){}GEM.src=null}
 /* ---------- Claude defteri ile ses sitesi arasında bağlantıyla aktarım ---------- */
 var SITE_URL="https://jwkgmzn25f-creator.github.io/Yanl-defteri/";
 function b64u(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
@@ -986,6 +1010,7 @@ function smallPhoto(blob){return new Promise(function(res){var u=URL.createObjec
     var d=enc(1000,0.62);if(d.length>120000)d=enc(800,0.55);if(d.length>120000)d=enc(640,0.5);URL.revokeObjectURL(u);res(d)};
   im.onerror=function(){URL.revokeObjectURL(u);res(null)};im.src=u})}
 function handleDeepLink(){var m=/^#oynat=(.+)$/.exec(location.hash);if(!m)return;
+  TB.gem=true;TB.voiceOn=true;TB.claude=false;try{localStorage.setItem("yd-gem-off","0");localStorage.setItem("yd-sessiz","0")}catch(x){}
   try{history.replaceState(null,"",location.pathname+"#bugun")}catch(x){}
   unpackStr(m[1]).then(function(txt){var d=JSON.parse(txt),src=d&&d.e;if(!src||!src.id)throw 0;var e=byId(src.id);
     if(!e){e={id:str(src.id,40),created:new Date().toISOString(),ders:str(src.ders,40)||"Genel",konu:str(src.konu,80),soru:str(src.soru,3000),cozum:[],dogru:"",hata:"",teshis:"",kural:"",ikizler:[],used:0,box:0,due:day(),history:[],kokler:[]};
@@ -1008,7 +1033,7 @@ function tbGo(i){var my=++TB.run;hush();drawUpTo(i);TB.i=i;TB.playing=true;TB.en
 function tbShow(i){TB.run++;hush();TB.playing=false;TB.end=false;i=Math.max(0,Math.min(TB.steps.length-1,i));drawUpTo(i+1);TB.i=i;tbCap(TB.steps[i].soz);tbUi()}
 function tbPause(){TB.run++;hush();TB.playing=false;penAt(0,0,false);tbUi()}
 function tbCap(t){if(TB.cap)TB.cap.textContent=t||""}
-function tbUi(){var c=TB.ctl;if(!c||!TB.steps.length)return;var n=TB.steps.length;
+function tbUi(){var c=TB.ctl;if(!c||!TB.steps.length)return;var n=TB.steps.length;gemBox(c);
   c.play.textContent=TB.playing?"Duraklat":TB.end?"Baştan oynat":TB.started?"Bu adımı oynat":"Oynat";c.n.textContent=(TB.i+1)+" / "+n;c.prev.disabled=TB.i<=0;c.next.disabled=TB.i>=n-1;
   var vs=c.voice;vs.textContent="";if(GEM.key)vs.append(h("option",{value:"__gem",text:"Gemini doğal ses"}));if(TB.tts)vs.append(h("option",{value:"__claude",text:"Claude sesi (doğal)"}));
   VO.list.forEach(function(v){vs.append(h("option",{value:v.name,text:v.name.replace(/\s*\(.*\)$/,"")+(/premium|enhanced|gelişmiş|neural|natural/i.test(v.name)?" (gelişmiş)":"")}))});
@@ -1017,7 +1042,17 @@ function tbUi(){var c=TB.ctl;if(!c||!TB.steps.length)return;var n=TB.steps.lengt
   if(gemOn()){c.vnote.textContent=GEM.failK&&GEM.failK===gemKey()?GEM.err:(GEM.cur&&GEM.cur.k===gemKey()?"Ses bu cihazda kayıtlı; tekrar dinlemek kota harcamaz.":"");return}
   var weak=!(TB.claude&&TB.tts)&&VO.voice&&!/premium|enhanced|gelişmiş|neural|natural/i.test(VO.voice.name);
   c.vnote.textContent=!(TB.tts||(window.speechSynthesis&&VO.list.length))?"Bu cihazda Türkçe ses bulunamadı; anlatım altyazıyla ilerler.":
-    weak&&TB.voiceOn?"Ses robotik geliyorsa: iPad Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › Türkçe'den gelişmiş bir ses indir, sonra buradan seç.":""}
+    ""}
+function gemBox(c){var g=c.gbox,st=!GEM.key?"nokey":!gemOn()?"off":GEM.failK&&GEM.failK===gemKey()?"err:"+GEM.err:"ok";
+  if(g.dataset.st===st)return;g.dataset.st=st;g.textContent="";g.hidden=st==="ok";if(st==="ok")return;
+  function on(){TB.gem=true;TB.voiceOn=true;TB.claude=false;GEM.failK=null;try{localStorage.setItem("yd-gem-off","0");localStorage.setItem("yd-sessiz","0")}catch(x){}hush();TB.run++;TB.playing=false;tbUi()}
+  if(st==="nokey"){var inp=h("input",{type:"password",placeholder:"Gemini anahtarını yapıştır (AIza...)",autocomplete:"off","aria-label":"Gemini anahtarı"});
+    g.append(h("p",null,h("strong",{text:"Gemini doğal sesi kapalı: bu tarayıcıda anahtar kayıtlı değil. "}),"Bu yüzden cihaz sesi (Yelda) okuyor. Sayfa Claude uygulamasının içinde açıldıysa, oranın hafızası Safari'den ayrıdır; anahtarı buraya bir kez yapıştır."),
+      inp,h("button",{class:"btn",type:"button",text:"Kaydet ve Gemini'ye geç",onclick:function(){var k=inp.value.trim();if(!/^AIza/.test(k)){inp.focus();inp.placeholder="Anahtar AIza ile başlar";inp.value="";return}
+        GEM.key=k;try{localStorage.setItem("yd-gem-key",k)}catch(x){}try{$("gemKey").value=k}catch(x){}gemUnlock();on()}}))}
+  else if(st==="off")g.append(h("p",{text:"Şu an cihaz sesi seçili, bu yüzden Yelda okuyor."}),h("button",{class:"btn",type:"button",text:"Gemini doğal sesine geç",onclick:function(){gemUnlock();on()}}));
+  else g.append(h("p",null,h("strong",{text:"Gemini sesi alınamadı: "}),GEM.err),h("button",{class:"btn line",type:"button",text:"Gemini'yi tekrar dene",onclick:function(){gemUnlock();on()}}));
+}
 function tbClose(){TB.run++;hush();if(TB.ac)try{TB.ac.abort()}catch(x){}if(TB.ov)TB.ov.remove();TB.ov=null;TB.ctl=null;document.body.style.overflow="";clearInterval(TB.tk);if(TB.dirty){TB.dirty=false;if(session)render()}}
 function openBoard(e,t,chosen){
   tbClose();var tgt=t||e;
@@ -1027,7 +1062,7 @@ function openBoard(e,t,chosen){
   document.body.append(ov);document.body.style.overflow="hidden";TB.ov=ov;TB.box=box;TB.cap=cap;TB.steps=[];TB.started=false;
   var C={play:h("button",{class:"btn",type:"button"}),prev:h("button",{class:"btn line",type:"button",text:"Geri"}),next:h("button",{class:"btn line",type:"button",text:"İleri"}),
     n:h("span",{class:"tb-n"}),sp:h("select",{"aria-label":"Hız"},[0.75,1,1.25,1.5].map(function(v){return h("option",{value:v,text:"Hız "+String(v).replace(".",",")+"x"})})),
-    voice:h("select",{"aria-label":"Ses"}),vnote:h("span",{class:"small muted"})};
+    voice:h("select",{"aria-label":"Ses"}),vnote:h("span",{class:"small muted"}),gbox:h("div",{class:"tb-gbox",hidden:true})};
   C.sp.value=String(TB.sp);
   C.play.addEventListener("click",function(){
     if(TB.playing)return tbPause();
@@ -1041,7 +1076,7 @@ function openBoard(e,t,chosen){
     try{localStorage.setItem("yd-sessiz",v?"0":"1");if(v)localStorage.setItem("yd-ses",v)}catch(x){}if(!v)hush();
     if(v&&!TB.playing){hush();if(TB.claude)TB.tts.speak("Merhaba, sesim böyle duyulacak.",{language:"tr"}).catch(function(){});
       else try{var u=new SpeechSynthesisUtterance("Merhaba, sesim böyle duyulacak.");u.lang="tr-TR";u.voice=VO.voice;speechSynthesis.speak(u)}catch(x){}}});
-  ctl.append(C.prev,C.play,C.next,C.n,C.sp,C.voice,C.vnote);
+  ctl.append(C.prev,C.play,C.next,C.n,C.sp,C.voice,C.vnote,C.gbox);
   var qb={};
   function ready(sc){TB.base=sc.v>=2?qb:null;TB.steps=sc.adimlar;TB.L=tbLayout(sc);title.textContent=sc.baslik||"Tahtada anlatım";TB.ctl=C;TB.i=0;TB.end=false;TB.playing=false;
     tbClear();tbCap("Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım.");tbUi()}
