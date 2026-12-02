@@ -697,6 +697,7 @@ var TB_FOTO='Fotoğraf üstü işlemler (koordinatlar fotoğrafa göre yüzde: x
  '{"t":"foto_daire","x":sol,"y":üst,"g":genişlik,"h":yükseklik,"renk":"kirmizi"|"mavi"|"yesil"} (fotoğraftaki bir yeri, örneğin bir veriyi, bir açıyı ya da istenen yeri daire içine al)\n'+
  '{"t":"foto_alti","x":sol,"y":üst,"g":genişlik,"h":yükseklik} (bir ifadenin altını çiz)\n'+
  '{"t":"foto_nokta","ad":"A","x":sayı,"y":sayı,"uzerinde":["B","C"] (isteğe bağlı; nokta B ile C arasındaki kenarın üstündeyse)} (şekildeki bir köşeyi ya da noktayı adlandırır, çizilmez; x,y köşenin tam tepesi)\n'+
+ '{"t":"foto_sekil","kenarlar":[["A","B"],["B","C"]]} (GÖRÜNMEZ: fotoğrafta gerçekten çizili olan BÜTÜN kenarların listesi; sayfa köşeleri bunlarla hizalar; ilk adımda bir kez)\n'+
  '{"t":"foto_kenar","a":"A","b":"B","var":true,"kesikli":false,"renk":"kirmizi"|"mavi"|"yesil"} (var:true = şekilde zaten çizili kenarın üstünden geçerek vurgula; var:false = iki nokta arasına yeni yardımcı çizgi)\n'+
  '{"t":"foto_aci","tepe":"B","a":"A","c":"C","dik":false,"renk":"kirmizi"|"mavi"|"yesil"} (açıyı yayla işaretle; yazı yok)\n'+
  '{"t":"foto_isaret","nokta":"D","renk":"kirmizi"} (noktayı küçük bir daire içine al)\n'+
@@ -704,7 +705,7 @@ var TB_FOTO='Fotoğraf üstü işlemler (koordinatlar fotoğrafa göre yüzde: x
  '{"t":"foto_ok","x1":sayı,"y1":sayı,"x2":sayı,"y2":sayı,"ok":true} (yalnızca şeklin dışında, yazılar arasında serbest ok)\n'+
  '{"t":"foto_yaz","metin":en çok 30 karakter,"x":sayı,"y":sayı,"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan isaretle ya da ustunu_ciz yapacaksan)} (yalnızca fotoğraftaki BOŞ beyaz alana ya da sağ kenar şeridine yaz; x,y yazının ortası; kenar şeridinde x yazının sol başı)\n'+
  '{"t":"isaretle","satir":id} ve {"t":"ustunu_ciz","satir":id} foto_yaz ile yazdığın satırlarda da çalışır.\n';
-var TB_FMT='Yalnızca şu JSON nesnesini döndür: {"baslik": kısa başlık, "adimlar": [5-9 adım]}. Her adım: {"soz": bu adımda tahtaya yazıp çizerken söyleyeceğin 1-3 cümle, "ciz": [bu adımda sırayla yapılacak çizim işlemleri, en çok 7]}.\n'+
+var TB_FMT='Yalnızca şu JSON nesnesini döndür: {"baslik": kısa başlık, "adimlar": [5-9 adım]}. Her adım: {"soz": bu adımda tahtaya yazıp çizerken söyleyeceğin 1-3 cümle, "ciz": [bu adımda sırayla yapılacak çizim işlemleri, en çok 4 (foto_nokta ve foto_sekil bu sayıya dahil değil)]}.\n'+
  'Çizim işlemleri:\n{"t":"yaz","metin":tahtaya yazılacak tek satır (en çok 38 karakter),"renk":"mavi"|"kirmizi"|"yesil","id":kısa ad (sonradan işaretleyeceksen)}\n'+
  '{"t":"nokta","ad":"A","x":sayı,"y":sayı} (y yukarı doğru artar, matematik koordinatı)\n{"t":"kenar","a":"A","b":"B","etiket":"6" ya da "","kesikli":false,"renk":"siyah"|"mavi"|"kirmizi"}\n'+
  '{"t":"aci","tepe":"B","a":"A","c":"C","etiket":"40°","dik":false}\n{"t":"cember","merkez":"O","r":sayı}\n{"t":"egri","noktalar":[[x,y],...],"kesikli":false} (fonksiyon grafiği için sık noktalı)\n'+
@@ -724,7 +725,7 @@ function tbPrompt(e,t,chosen,noImg,base){base=base||{};var onP=!!(base.img&&!noI
    "- Önce soruyu kendin çöz ve cevabı doğrula; anlatım doğru cevaba ulaşsın.\n"+
    "- ZAMAN UYUMU: her adımda yalnızca o adımın sözünde anlattığın şeyi, sözdeki sırayla çiz ve yaz; bir sonraki adımda söyleyeceğin bir değeri önceden yazma, söylediğin bir şeyi de sonraki adıma bırakma. Her adımın sözü 1-2 kısa cümle olsun.\n"+
    (onP?"- Sorunun FOTOĞRAFI tahtanın tamamı. Bir öğretmenin soru kâğıdının ÜSTÜNE kalemle çözmesi gibi her şeyi fotoğrafın ÜZERİNDE yap. 'yaz' işlemini HİÇ KULLANMA; fotoğrafın altına hiçbir şey yazma. Soruyu yeniden yazma, şekli yeniden çizme.\n"+
-    "- İlk adımda verileri ve istenen yeri foto_daire ya da foto_alti ile işaretle. ŞEKİL KURALI: şeklin üzerindeki her çizim İSİMLİ NOKTALARLA yapılır. İlk adımın en başında şekildeki BÜTÜN köşeleri ve kullanacağın noktaları foto_nokta ile tanımla (görünmez); x,y köşenin TAM tepesi olsun, harfin durduğu yer değil; bir kenarın üstündeki nokta için uzerinde ver. Sonra var olan kenarı vurgulamak için foto_kenar (var:true), yeni yardımcı çizgi için foto_kenar (var:false), açı için foto_aci, nokta için foto_isaret kullan. Şeklin üzerinde foto_ok, foto_daire ya da foto_alti KULLANMA. Sayfa, tanımladığın köşeleri fotoğraftaki gerçek çizgilere milimetrik oturtur; sen yalnızca hangi köşenin nerede olduğunu doğru söyle. Şekilde var olan bütün kenarları da en az bir kez foto_kenar (var:true) ile kullan ki hizalama yapılabilsin.\n"+
+    "- İlk adımda verileri ve istenen yeri foto_daire ya da foto_alti ile işaretle. ŞEKİL KURALI: şeklin üzerindeki her çizim İSİMLİ NOKTALARLA yapılır. İlk adımın en başında şekildeki BÜTÜN köşeleri ve kullanacağın noktaları foto_nokta ile tanımla (görünmez); x,y köşenin TAM tepesi olsun, harfin durduğu yer değil; bir kenarın üstündeki nokta için uzerinde ver. Sonra var olan kenarı vurgulamak için foto_kenar (var:true), yeni yardımcı çizgi için foto_kenar (var:false), açı için foto_aci, nokta için foto_isaret kullan. Şeklin üzerinde foto_ok, foto_daire ya da foto_alti KULLANMA. Sayfa, tanımladığın köşeleri fotoğraftaki gerçek çizgilere milimetrik oturtur; sen yalnızca hangi köşenin nerede olduğunu doğru söyle. İlk adımda foto_nokta'lardan hemen sonra foto_sekil ile fotoğrafta GERÇEKTEN çizili olan bütün kenarları listele (görünmez); fotoğrafta olmayan bir doğru parçasını (örneğin sonradan birleştirilecek iki nokta) bu listeye koyma. ÇİZİM DİSİPLİNİ: (1) Bir kenarı yalnızca o kenardan söz ettiğin adımda foto_kenar ile vurgula; aynı üçgenin kenarlarını adım adım tekrar tekrar boyama, şekil karalanmış gibi görünür. (2) var:true yalnızca fotoğrafta zaten çizili kenar içindir; şekilde olmayan yeni bir doğru parçası her zaman var:false. (3) Söylediğin her işaret aynı adımın çizimlerinde gerçekten olsun: 'daire içine aldım', 'işaretledim', 'çiziyorum' diyorsan o işlemi o adıma koy; çizmediğin bir şeyi çizdim deme. (4) Şekildeki bir açıdan söz ederken foto_aci, bir noktadan söz ederken foto_isaret kullan; foto_daire ve foto_alti yalnızca soru metnindeki ya da şıklardaki yazılar için. (5) Yanlış yolu gösterirken 'Yanlış:' diye başlayan kısa bir satır yaz ve tek çizgiyle üstünü çiz; başka karalama yapma.\n"+
     "- Bütün işlemleri, ara sonuçları ve bulunan değerleri foto_yaz ile fotoğraftaki BOŞ yerlere yaz: kenar boşlukları, şeklin yanı, satır araları, şıkların yanı. Her yazı ilgili yerin hemen yanında olsun; soru metninin ve şeklin üstüne binmesin. Uzun işlemi birkaç foto_yaz'a böl ve alt alta yaz (y'yi 5-7 artırarak).\n"+
     "- YAZI KURALI (çok önemli): Şeklin, grafiğin, tablonun, soru metninin ve şıkların ÜSTÜNE ASLA yazı yazma. Şeklin üzerine yalnızca ÇİZGİ çiz: yardımcı çizgi, ok, daire, alt çizgi. "+
     "Yazıları yalnızca fotoğraftaki gerçekten boş beyaz alanlara yaz. Emin olmadığın her yazıyı ve bütün işlem satırlarını fotoğrafın SAĞINDAKİ boş kenar şeridine yaz: x=104 ver (yazı oradan sağa doğru başlar), "+
@@ -745,10 +746,10 @@ function pc(v){v=num(v);return v==null?null:Math.max(0,Math.min(100,v))}
 function pcx(v){v=num(v);return v==null?null:Math.max(0,Math.min(150,v))} // x: 0-100 fotoğraf, 100-150 sağ kenar şeridi
 function cleanBoard(r,base,foto){
   if(!r||!Array.isArray(r.adimlar))return null;var nm={},ids={},steps=[],fn={};
-  if(foto)r.adimlar.slice(0,18).forEach(function(st){arr(st&&st.ciz,10).forEach(function(o){if(o&&o.t==="foto_nokta"&&o.ad!=null)fn[str(o.ad,6)]=1})}); // köşe adı sonra tanımlansa da çizgi atlanmasın
+  if(foto)r.adimlar.slice(0,18).forEach(function(st){arr(st&&st.ciz,30).forEach(function(o){if(o&&o.t==="foto_nokta"&&o.ad!=null)fn[str(o.ad,6)]=1})}); // köşe adı sonra tanımlansa da çizgi atlanmasın
   if(base&&base.sekil)base.sekil.noktalar.forEach(function(q){nm[q.ad]=1});
   r.adimlar.slice(0,18).forEach(function(st){if(!st||typeof st!=="object")return;var ops=[];
-    arr(st.ciz,10).forEach(function(o){if(!o||typeof o!=="object")return;var t=o.t,x=num(o.x),y=num(o.y),a=str(o.a,6),b=str(o.b,6);
+    arr(st.ciz,30).forEach(function(o){if(!o||typeof o!=="object")return;var t=o.t,x=num(o.x),y=num(o.y),a=str(o.a,6),b=str(o.b,6);
       if(t==="yaz"&&o.metin){var id=o.id!=null&&o.id!==""?str(o.id,16):null;if(id)ids[id]=1;ops.push({t:t,metin:str(o.metin,120),renk:tcol(o.renk,"mavi"),id:id})}
       else if(t==="nokta"&&o.ad!=null&&x!=null&&y!=null){var ad=str(o.ad,6);nm[ad]=1;ops.push({t:t,ad:ad,x:x,y:y,gizli:!!o.gizli})}
       else if(t==="kenar"&&nm[a]&&nm[b])ops.push({t:t,a:a,b:b,etiket:str(o.etiket||"",16),kesikli:!!o.kesikli,renk:tcol(o.renk,"siyah")});
@@ -759,6 +760,7 @@ function cleanBoard(r,base,foto){
       else if(t==="eksen")ops.push({t:t});
       else if(foto&&(t==="foto_daire"||t==="foto_alti")&&pc(o.x)!=null&&pc(o.y)!=null)ops.push({t:t,x:pc(o.x),y:pc(o.y),g:pc(o.g)||4,h:pc(o.h)||3,renk:tcol(o.renk,"kirmizi")});
       else if(foto&&t==="foto_nokta"&&o.ad!=null&&pc(o.x)!=null&&pc(o.y)!=null){var fna=str(o.ad,6);fn[fna]=1;ops.push({t:t,ad:fna,x:pc(o.x),y:pc(o.y),uzerinde:Array.isArray(o.uzerinde)&&o.uzerinde.length===2?o.uzerinde.map(function(z){return str(z,6)}):null})}
+      else if(foto&&t==="foto_sekil"&&Array.isArray(o.kenarlar)){var fks=o.kenarlar.slice(0,40).filter(function(k){return Array.isArray(k)&&k.length===2&&fn[str(k[0],6)]&&fn[str(k[1],6)]}).map(function(k){return [str(k[0],6),str(k[1],6)]});if(fks.length)ops.push({t:t,kenarlar:fks})}
       else if(foto&&t==="foto_kenar"&&fn[a]&&fn[b])ops.push({t:t,a:a,b:b,var:!!o.var,kesikli:!!o.kesikli,renk:tcol(o.renk,"kirmizi")});
       else if(foto&&t==="foto_aci"&&fn[str(o.tepe,6)]&&fn[a]&&fn[str(o.c,6)])ops.push({t:t,tepe:str(o.tepe,6),a:a,c:str(o.c,6),dik:!!o.dik,renk:tcol(o.renk,"kirmizi")});
       else if(foto&&t==="foto_isaret"&&o.nokta!=null&&fn[str(o.nokta,6)])ops.push({t:t,nokta:str(o.nokta,6),renk:tcol(o.renk,"kirmizi")});
@@ -773,7 +775,7 @@ function cleanBoard(r,base,foto){
           if(k.length===2&&nm[k[0]]&&nm[k[1]])ops.push({t:t,kenar:k,renk:c})}}
     });
     var soz=str(st.soz,600).trim();if(soz||ops.length)steps.push({soz:soz,ops:ops})});
-  return steps.length>=2?{v:6,foto:!!foto,baslik:str(r.baslik,80),adimlar:steps}:null;
+  return steps.length>=2?{v:7,foto:!!foto,baslik:str(r.baslik,80),adimlar:steps}:null;
 }
 /* yerleşim: şekil üstte, yazılar altta satır satır */
 function tbWrap(t,max){var w=t.split(/\s+/),out=[],cur="";w.forEach(function(x){if(cur&&(cur+" "+x).length>max){out.push(cur);cur=x}else cur=cur?cur+" "+x:x});if(cur)out.push(cur);return out.length?out:[""]}
@@ -866,9 +868,12 @@ function tbOp(o,R){ // bir çizim işlemini parçalara böler: [{d,f}]
     for(j=Math.ceil(bx3[2]/st)*st;j<=bx3[3];j+=st)if(j)segs.push(writeSeg(String(j),zx-12,Y(j)+8,24,"var(--muted)","end",600))}
   else if(o.t==="etiket")segs.push(writeSeg(o.metin,X(o.x),Y(o.y)+12,32,TCOL[o.renk],"middle"));
   else if(o.t.indexOf("foto_")===0){if(!L.img)return segs;var PX=L.PX,PY=L.PY,fc=TCOL[o.renk];
+      if(o._fx&&(o.t==="foto_daire"||o.t==="foto_alti"))o={t:o.t,x:o._fx[0],y:o._fx[1],g:o._fx[2],h:o._fx[3],renk:o.renk}; // fotoğraftaki gerçek yazıya oturtulmuş yer
+      if(o.t==="foto_sekil")return segs;
       var FP=function(n){var q=TB.FN[n];return q?[PX(q[0]),PY(q[1])]:null};
       if(o.t==="foto_nokta"){TB.FN[o.ad]=(TB.ANC&&TB.ANC[o.ad])||[o.x,o.y];return segs}
-      if(o.t==="foto_kenar"){var ka=FP(o.a),kb=FP(o.b);if(!ka||!kb)return segs;var ks=strokeSeg("M"+ka[0].toFixed(1)+" "+ka[1].toFixed(1)+" L"+kb[0].toFixed(1)+" "+kb[1].toFixed(1),fc,o.var?6:3.6,1.2,o.kesikli);if(o.var&&ks.el)ks.el.style.opacity=0.55;segs.push(ks);return segs}
+      if(o.t==="foto_kenar"){var ka=FP(o.a),kb=FP(o.b);if(!ka||!kb)return segs;if(o.var){var hk=[o.a,o.b].sort().join("|")+o.renk;if(TB.HL[hk])return segs;TB.HL[hk]=1} // aynı kenarı aynı renkle ikinci kez boyama
+        var ks=strokeSeg("M"+ka[0].toFixed(1)+" "+ka[1].toFixed(1)+" L"+kb[0].toFixed(1)+" "+kb[1].toFixed(1),fc,o.var?3.4:3.2,1.2,o.kesikli);if(o.var&&ks.el)ks.el.style.opacity=0.9;segs.push(ks);return segs}
       if(o.t==="foto_aci"){var a0=FP(o.tepe),a1=FP(o.a),a2=FP(o.c);if(!a0||!a1||!a2)return segs;var u1=[a1[0]-a0[0],a1[1]-a0[1]],u2=[a2[0]-a0[0],a2[1]-a0[1]],n1=Math.hypot(u1[0],u1[1])||1,n2=Math.hypot(u2[0],u2[1])||1;
         u1=[u1[0]/n1,u1[1]/n1];u2=[u2[0]/n2,u2[1]/n2];var ar=Math.max(14,Math.min(46,0.3*Math.min(n1,n2)));
         if(o.dik){var qd=ar*0.6;segs.push(strokeSeg("M"+(a0[0]+u1[0]*qd)+" "+(a0[1]+u1[1]*qd)+" L"+(a0[0]+(u1[0]+u2[0])*qd)+" "+(a0[1]+(u1[1]+u2[1])*qd)+" L"+(a0[0]+u2[0]*qd)+" "+(a0[1]+u2[1]*qd),fc,3,0.5))}
@@ -895,11 +900,15 @@ function tbOp(o,R){ // bir çizim işlemini parçalara böler: [{d,f}]
   return segs;
 }
 /* ---------- şekil hizalama: Claude köşelerin adını ve yaklaşık yerini verir, sayfa köşeyi fotoğraftaki gerçek çizgilere oturtur ---------- */
-function refineAnchors(sc,img){
-  var raw={},adj={},on={};sc.adimlar.forEach(function(st){st.ops.forEach(function(o){
+function refineAnchors(sc,img){ // köşeleri fotoğraftaki gerçek çizgilere, işaret dairelerini gerçek yazıya oturt
+  var raw={},adj0={},on={},rects=[];
+  var addE=function(a,b){if(!a||!b||a===b)return;adj0[a]=adj0[a]||[];if(adj0[a].indexOf(b)<0)adj0[a].push(b);adj0[b]=adj0[b]||[];if(adj0[b].indexOf(a)<0)adj0[b].push(a)};
+  sc.adimlar.forEach(function(st){st.ops.forEach(function(o){
     if(o.t==="foto_nokta"){raw[o.ad]=[o.x,o.y];if(o.uzerinde)on[o.ad]=o.uzerinde}
-    else if(o.t==="foto_kenar"&&o.var){(adj[o.a]=adj[o.a]||[]).push(o.b);(adj[o.b]=adj[o.b]||[]).push(o.a)}})});
-  if(!Object.keys(raw).length||!img||!img.url)return Promise.resolve(raw);
+    else if(o.t==="foto_sekil")(o.kenarlar||[]).forEach(function(k){addE(k[0],k[1])});
+    else if(o.t==="foto_kenar"&&o.var)addE(o.a,o.b);
+    else if(o.t==="foto_daire"||o.t==="foto_alti")rects.push(o)})});
+  if((!Object.keys(raw).length&&!rects.length)||!img||!img.url)return Promise.resolve(raw);
   return new Promise(function(res){var im=new Image();im.onerror=function(){res(raw)};im.onload=function(){try{
     var s=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.max(1,Math.round(im.naturalWidth*s)),H=Math.max(1,Math.round(im.naturalHeight*s)),c=document.createElement("canvas");c.width=W;c.height=H;
     var x=c.getContext("2d");x.drawImage(im,0,0,W,H);var d=x.getImageData(0,0,W,H).data,N=W*H,lum=new Float32Array(N),i;
@@ -908,32 +917,47 @@ function refineAnchors(sc,img){
     var D=new Uint8Array(N);for(i=0;i<N;i++)D[i]=lum[i]<thr?2:lum[i]<paper*0.78?1:0;
     var E=new Uint8Array(N);for(var yy=0;yy<H;yy++)for(var xx=0;xx<W;xx++){var m=0;for(var dy=-1;dy<=1;dy++){var y2=yy+dy;if(y2<0||y2>=H)continue;for(var dx=-1;dx<=1;dx++){var x2=xx+dx;if(x2<0||x2>=W)continue;if(D[y2*W+x2]>m)m=D[y2*W+x2]}}E[yy*W+xx]=m}
     var at=function(px,py){px=Math.round(px);py=Math.round(py);return px<0||py<0||px>=W||py>=H?0:E[py*W+px]/2};
+    var dk=function(px,py){px=Math.round(px);py=Math.round(py);return px<0||py<0||px>=W||py>=H?0:D[py*W+px]/2};
     var line=function(ax,ay,bx,by){var L=Math.hypot(bx-ax,by-ay);if(L<8)return 0;var n=Math.max(16,Math.min(90,Math.round(L/3))),sm=0,ct=0;
       for(var k=1;k<n;k++){var t=k/n;if(t<0.06||t>0.94)continue;sm+=at(ax+(bx-ax)*t,ay+(by-ay)*t);ct++}return ct?sm/ct:0};
-    var P={};Object.keys(raw).forEach(function(k){P[k]=[raw[k][0]/100*W,raw[k][1]/100*H]});
-    var score=function(k,px,py){var nb=(adj[k]||[]).filter(function(o){return P[o]}),t=0;nb.forEach(function(o){t+=line(px,py,P[o][0],P[o][1])});return nb.length?t/nb.length+0.15*at(px,py):0};
-    var R=Math.round(Math.max(W,H)*0.05),done={};
-    for(var it=0;it<5;it++){Object.keys(P).forEach(function(k){if(!(adj[k]||[]).some(function(o){return P[o]}))return;
-      var o0=[raw[k][0]/100*W,raw[k][1]/100*H],st=it<2?2:1,rr=it<2?R:4,best=score(k,P[k][0],P[k][1])-0.0015*Math.hypot(P[k][0]-o0[0],P[k][1]-o0[1]),bp=P[k];
-      for(var dy=-rr;dy<=rr;dy+=st)for(var dx=-rr;dx<=rr;dx+=st){var cx=P[k][0]+dx,cy=P[k][1]+dy,v=score(k,cx,cy)-0.0015*Math.hypot(cx-o0[0],cy-o0[1]);if(v>best+1e-5){best=v;bp=[cx,cy]}}
-      P[k]=bp;done[k]=best})}
-    // ince ayar: her kenarın mürekkep çizgisinin ortasını ölç, doğru uydur; köşe = kenar doğrularının kesişimi (piksel altı hassasiyet)
-    var dk=function(px,py){px=Math.round(px);py=Math.round(py);return px<0||py<0||px>=W||py>=H?0:D[py*W+px]/2};
-    var fitL=function(a,b){var ax=P[a][0],ay=P[a][1],bx=P[b][0],by=P[b][1],L=Math.hypot(bx-ax,by-ay);if(L<24)return null;var ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,pts=[];
-      for(var t=0.1;t<=0.9;t+=0.01){var cx=ax+(bx-ax)*t,cy=ay+(by-ay)*t,sw=0,so=0;for(var q=-8;q<=8;q+=0.5){var v=dk(cx+nx*q,cy+ny*q);if(v>0){sw+=v;so+=v*q}}if(sw>=1)pts.push([cx+nx*so/sw,cy+ny*so/sw])}
-      for(var pass=0;pass<3;pass++){if(pts.length<8)return null;var mx=0,my=0;pts.forEach(function(p){mx+=p[0];my+=p[1]});mx/=pts.length;my/=pts.length;
-        var sxx=0,sxy=0,syy=0;pts.forEach(function(p){var X=p[0]-mx,Y=p[1]-my;sxx+=X*X;sxy+=X*Y;syy+=Y*Y});var th=0.5*Math.atan2(2*sxy,sxx-syy),dx=Math.cos(th),dy=Math.sin(th);
-        var fit={p:[mx,my],d:[dx,dy]};if(pass===2)return fit;pts=pts.filter(function(p){return Math.abs((p[0]-mx)*(-dy)+(p[1]-my)*dx)<(pass?1.5:3)})}return null};
-    var FL={};Object.keys(adj).forEach(function(a){adj[a].forEach(function(b){if(a<b&&P[a]&&P[b]){var f=fitL(a,b);if(f)FL[a+"|"+b]=FL[b+"|"+a]=f}})});
-    var cross=function(f,g){var den=f.d[0]*g.d[1]-f.d[1]*g.d[0];if(Math.abs(den)<0.12)return null;var t=((g.p[0]-f.p[0])*g.d[1]-(g.p[1]-f.p[1])*g.d[0])/den;return [f.p[0]+f.d[0]*t,f.p[1]+f.d[1]*t]};
-    Object.keys(P).forEach(function(k){var ls=(adj[k]||[]).map(function(o){return FL[k+"|"+o]}).filter(Boolean),pts=[];
-      for(var i2=0;i2<ls.length;i2++)for(var j2=i2+1;j2<ls.length;j2++){var c2=cross(ls[i2],ls[j2]);if(c2&&Math.hypot(c2[0]-P[k][0],c2[1]-P[k][1])<Math.max(W,H)*0.03)pts.push(c2)}
-      if(pts.length){var sx=0,sy=0;pts.forEach(function(p){sx+=p[0];sy+=p[1]});P[k]=[sx/pts.length,sy/pts.length]}
-      else if(ls.length===1){var f=ls[0],t=(P[k][0]-f.p[0])*f.d[0]+(P[k][1]-f.p[1])*f.d[1];P[k]=[f.p[0]+f.d[0]*t,f.p[1]+f.d[1]*t]}});
-    var out={};Object.keys(P).forEach(function(k){var ok=done[k]!=null&&done[k]>0.55;out[k]=ok?[P[k][0]/W*100,P[k][1]/H*100]:raw[k].slice()});
-    Object.keys(on).forEach(function(k){var a=on[k][0],b=on[k][1];if(!raw[a]||!raw[b]||!out[a]||!out[b])return; // kenarın üstündeki nokta: aynı oranda yeni kenara taşı
+    var R=Math.round(Math.max(W,H)*0.05),maxMove=Math.max(W,H)*0.045;
+    var solve=function(adj){var P={},done={};Object.keys(raw).forEach(function(k){P[k]=[raw[k][0]/100*W,raw[k][1]/100*H]});
+      var score=function(k,px,py){var nb=(adj[k]||[]).filter(function(o){return P[o]}),t=0;nb.forEach(function(o){t+=line(px,py,P[o][0],P[o][1])});return nb.length?t/nb.length+0.15*at(px,py):0};
+      for(var it=0;it<5;it++){Object.keys(P).forEach(function(k){if(!(adj[k]||[]).some(function(o){return P[o]}))return;
+        var o0=[raw[k][0]/100*W,raw[k][1]/100*H],st=it<2?2:1,rr=it<2?R:4,best=score(k,P[k][0],P[k][1])-0.0015*Math.hypot(P[k][0]-o0[0],P[k][1]-o0[1]),bp=P[k];
+        for(var dy=-rr;dy<=rr;dy+=st)for(var dx=-rr;dx<=rr;dx+=st){var cx=P[k][0]+dx,cy=P[k][1]+dy,v=score(k,cx,cy)-0.0015*Math.hypot(cx-o0[0],cy-o0[1]);if(v>best+1e-5){best=v;bp=[cx,cy]}}
+        P[k]=bp;done[k]=best})}
+      var fitL=function(a,b){var ax=P[a][0],ay=P[a][1],bx=P[b][0],by=P[b][1],L=Math.hypot(bx-ax,by-ay);if(L<24)return null;var ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,pts=[];
+        for(var t=0.1;t<=0.9;t+=0.01){var cx=ax+(bx-ax)*t,cy=ay+(by-ay)*t,sw=0,so=0;for(var q=-8;q<=8;q+=0.5){var v=dk(cx+nx*q,cy+ny*q);if(v>0){sw+=v;so+=v*q}}if(sw>=1)pts.push([cx+nx*so/sw,cy+ny*so/sw])}
+        for(var pass=0;pass<3;pass++){if(pts.length<8)return null;var mx=0,my=0;pts.forEach(function(p){mx+=p[0];my+=p[1]});mx/=pts.length;my/=pts.length;
+          var sxx=0,sxy=0,syy=0;pts.forEach(function(p){var X=p[0]-mx,Y=p[1]-my;sxx+=X*X;sxy+=X*Y;syy+=Y*Y});var th=0.5*Math.atan2(2*sxy,sxx-syy),ddx=Math.cos(th),ddy=Math.sin(th);
+          var fit={p:[mx,my],d:[ddx,ddy]};if(pass===2)return fit;pts=pts.filter(function(p){return Math.abs((p[0]-mx)*(-ddy)+(p[1]-my)*ddx)<(pass?1.5:3)})}return null};
+      var FL={};Object.keys(adj).forEach(function(a){adj[a].forEach(function(b){if(a<b&&P[a]&&P[b]){var f=fitL(a,b);if(f)FL[a+"|"+b]=FL[b+"|"+a]=f}})});
+      var cross=function(f,g){var den=f.d[0]*g.d[1]-f.d[1]*g.d[0];if(Math.abs(den)<0.12)return null;var t=((g.p[0]-f.p[0])*g.d[1]-(g.p[1]-f.p[1])*g.d[0])/den;return [f.p[0]+f.d[0]*t,f.p[1]+f.d[1]*t]};
+      Object.keys(P).forEach(function(k){var ls=(adj[k]||[]).map(function(o){return FL[k+"|"+o]}).filter(Boolean),pts=[];
+        for(var i2=0;i2<ls.length;i2++)for(var j2=i2+1;j2<ls.length;j2++){var c2=cross(ls[i2],ls[j2]);if(c2&&Math.hypot(c2[0]-P[k][0],c2[1]-P[k][1])<Math.max(W,H)*0.03)pts.push(c2)}
+        if(pts.length){var sx=0,sy=0;pts.forEach(function(p){sx+=p[0];sy+=p[1]});P[k]=[sx/pts.length,sy/pts.length]}
+        else if(ls.length===1){var f=ls[0],t=(P[k][0]-f.p[0])*f.d[0]+(P[k][1]-f.p[1])*f.d[1];P[k]=[f.p[0]+f.d[0]*t,f.p[1]+f.d[1]*t]}});
+      return {P:P,done:done}};
+    // 0) Claude'un "var" dediği her kenar, köşeler oynamadan ÖNCE tahmini yerinin civarında gerçekten mürekkep mi diye bağımsız sınanır; sahte kenar hizalamaya karışmaz
+    var exists=function(a,b){if(!raw[a]||!raw[b])return false;var ax=raw[a][0]/100*W,ay=raw[a][1]/100*H,bx=raw[b][0]/100*W,by=raw[b][1]/100*H,L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L,ny=(bx-ax)/L,best=0;
+      for(var ea=-R;ea<=R;ea+=3)for(var eb=-R;eb<=R;eb+=3){var v=line(ax+nx*ea,ay+ny*ea,bx+nx*eb,by+ny*eb);if(v>best)best=v;if(best>=0.75)return true}return best>=0.6};
+    Object.keys(adj0).forEach(function(a){adj0[a]=adj0[a].filter(function(b){return exists(a,b)})});
+    // 1) hizala, 2) yine de mürekkebi tutmayan kenarları at, 3) kalanlarla yeniden hizala
+    var r=solve(adj0),adj2={},bad=false;Object.keys(adj0).forEach(function(a){adj2[a]=adj0[a].filter(function(b){var A=r.P[a],B=r.P[b],ok=!!(A&&B)&&line(A[0],A[1],B[0],B[1])>=0.6;if(!ok)bad=true;return ok})});
+    if(bad)r=solve(adj2);
+    var out={};Object.keys(raw).forEach(function(k){var p=r.P[k],o0=[raw[k][0]/100*W,raw[k][1]/100*H],ok=p&&r.done[k]!=null&&r.done[k]>0.55&&Math.hypot(p[0]-o0[0],p[1]-o0[1])<=maxMove;
+      out[k]=ok?[p[0]/W*100,p[1]/H*100]:raw[k].slice()});
+    Object.keys(on).forEach(function(k){var a=on[k][0],b=on[k][1];if(!raw[a]||!raw[b]||!out[a]||!out[b])return;
       var ax=raw[a][0],ay=raw[a][1],bx=raw[b][0],by=raw[b][1],l2=(bx-ax)*(bx-ax)+(by-ay)*(by-ay)||1,t=Math.max(0,Math.min(1,((raw[k][0]-ax)*(bx-ax)+(raw[k][1]-ay)*(by-ay))/l2));
       out[k]=[out[a][0]+(out[b][0]-out[a][0])*t,out[a][1]+(out[b][1]-out[a][1])*t]});
+    // daire ve alt çizgiler: işaret edilen yerdeki gerçek yazıya otur (Claude'un tahmini birkaç milim kaysa da)
+    rects.forEach(function(o){var x0=o.x/100*W,y0=o.y/100*H,w=Math.max(4,o.g/100*W),h=Math.max(4,o.h/100*H);
+      var box=function(ex){var a=Math.max(0,Math.floor(x0-w*ex)),b=Math.min(W-1,Math.ceil(x0+w*(1+ex))),c2=Math.max(0,Math.floor(y0-h*ex)),e2=Math.min(H-1,Math.ceil(y0+h*(1+ex))),mnx=1e9,mny=1e9,mxx=-1,mxy=-1,n=0;
+        for(var yy2=c2;yy2<=e2;yy2++)for(var xx2=a;xx2<=b;xx2++)if(D[yy2*W+xx2]===2){n++;if(xx2<mnx)mnx=xx2;if(xx2>mxx)mxx=xx2;if(yy2<mny)mny=yy2;if(yy2>mxy)mxy=yy2}return n>=15?[mnx,mny,mxx,mxy]:null};
+      var bb=box(0.15)||box(0.6);if(!bb)return;var nx=bb[0]-2,ny=bb[1]-2,nw=bb[2]-bb[0]+4,nh=bb[3]-bb[1]+4;
+      if(nw>w*2.5||nh>h*2.5)return; // çok büyüdüyse komşu satırları da yakalamıştır: dokunma
+      Object.defineProperty(o,"_fx",{value:[nx/W*100,ny/H*100,nw/W*100,nh/H*100],writable:true,enumerable:false,configurable:true})});
     res(out)}catch(e){res(raw)}};im.src=img.url})}
 function tbFit(){var s=TB.svg,L=TB.L,b=TB.box;if(!s||!L||!b||!L.img)return; // fotoğraflı soru ekrana tam sığsın (Safari dahil)
   var cw=b.clientWidth-20,ch=b.clientHeight-20;if(cw<50||ch<50)return;var k=Math.min(cw/L.W,ch/L.H);
@@ -948,7 +972,7 @@ function tbClear(){
   if((L.fig||L.img||L.q)&&TB.steps.some(function(st){return st.ops.some(function(o){return o.t==="yaz"})})){var sep=sv("line",{x1:30,x2:L.W-30,y1:L.top-4,y2:L.top-4,"stroke-width":2,"stroke-dasharray":"2 10","stroke-linecap":"round"});sep.style.stroke="var(--rule)";s.appendChild(sep)}
   TB.g=sv("g",{});s.appendChild(TB.g);TB.pen=sv("g",{});var pc=sv("circle",{r:7});pc.style.fill="var(--red)";var pr=sv("circle",{r:14,fill:"none","stroke-width":2});pr.style.stroke="var(--red)";pr.style.opacity=0.35;
   TB.pen.appendChild(pr);TB.pen.appendChild(pc);TB.pen.style.opacity=0;TB.pen.style.transition="opacity .2s";s.appendChild(TB.pen);
-  TB.P={};TB.E={};TB.ids={};TB.M=[];TB.FN={};(TB.steps||[]).forEach(function(st){st.ops.forEach(function(o){if(o.t==="foto_nokta")TB.FN[o.ad]=(TB.ANC&&TB.ANC[o.ad])||[o.x,o.y]})});TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;tbFit();
+  TB.P={};TB.E={};TB.ids={};TB.M=[];TB.HL={};TB.FN={};(TB.steps||[]).forEach(function(st){st.ops.forEach(function(o){if(o.t==="foto_nokta")TB.FN[o.ad]=(TB.ANC&&TB.ANC[o.ad])||[o.x,o.y]})});TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;tbFit();
   if(window.ResizeObserver&&!TB.box._ro){TB.box._ro=new ResizeObserver(function(){try{tbFit()}catch(x){}});TB.box._ro.observe(TB.box)} // altyazı uzayıp kutu küçülünce yeniden sığdır
   if(TB.base&&TB.base.sekil){var f0=TB.fast,R0=rnd(7);TB.fast=true;baseOps(TB.base.sekil).forEach(function(o){tbOp(o,R0).forEach(function(q){q.f(1)})});TB.fast=f0;penAt(0,0,false)}
 }
@@ -1151,7 +1175,7 @@ function tbGo(i){var rs=TB.resume,my=++TB.run;hush();TB.resume=rs;drawUpTo(i);TB
   if(gemOn()&&!GEM.failK&&GEM.cur&&GEM.cur.k===gemKey()&&!GEM.noEl)return tbPlayGem(i);
   (function loop(){if(my!==TB.run)return;if(TB.i>=TB.steps.length){TB.i=TB.steps.length-1;TB.playing=false;TB.end=true;tbCap("Anlatım bitti. İstersen adımlara geri dönüp tekrar dinleyebilirsin.");return tbUi()}
     var st=TB.steps[TB.i];tbCap(st.soz);tbUi();
-    Promise.all([runStep(TB.i,my),say(st.soz,my)]).then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
+    Promise.all([runStep(TB.i,my,st.soz?spoken(st.soz).length*0.07/(TB.sp||1):0),say(st.soz,my)]).then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
 }
 function gemStarts(){var c=GEM.cur,s=[],last=0;for(var k=0;k<TB.steps.length;k++){var sg=c.segs[k];if(sg){s[k]=sg[0];last=sg[1]}else s[k]=c.partial&&k>=c.next?1e9:last}return s}
 function tbPlayGem(i){ // video gibi: tek ses dosyası kesintisiz çalar, adımlar sesin zamanına göre çizilir
