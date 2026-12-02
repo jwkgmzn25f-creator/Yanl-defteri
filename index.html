@@ -276,9 +276,11 @@ var idb=null,urls={};
 function openIdb(){return new Promise(function(res){try{var r=indexedDB.open("yanlis-defteri",3);r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains("audio"))d.createObjectStore("audio");if(!d.objectStoreNames.contains("img"))d.createObjectStore("img");if(!d.objectStoreNames.contains("kv"))d.createObjectStore("kv")};
   r.onsuccess=function(){idb=r.result;res(idb)};r.onerror=r.onblocked=function(){res(null)}}catch(e){res(null)}})}
 function toBuf(b){return b.arrayBuffer?b.arrayBuffer():new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsArrayBuffer(b)})}
-function imgPut(id,blob){if(!idb)return Promise.reject();return toBuf(blob).then(function(buf){return new Promise(function(res,rej){try{var tx=idb.transaction("img","readwrite");
-  tx.objectStore("img").put({t:blob.type||"image/jpeg",b:buf},id);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej()}}catch(e){rej()}})})}
-function imgGet(id){return new Promise(function(res){if(!idb)return res(null);try{var q=idb.transaction("img").objectStore("img").get(id);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}})
+var MEMIMG={}; // cihaz hafızası kapalıysa (Claude uygulamasının içi, gizli sekme) fotoğraf bellekte durur
+var STORE_OK=(function(){try{localStorage.setItem("yd-t","1");localStorage.removeItem("yd-t");return !!window.indexedDB}catch(x){return false}})();
+function imgPut(id,blob){MEMIMG[id]=blob;if(!idb)return Promise.resolve();return toBuf(blob).then(function(buf){return new Promise(function(res,rej){try{var tx=idb.transaction("img","readwrite");
+  tx.objectStore("img").put({t:blob.type||"image/jpeg",b:buf},id);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej()}}catch(e){rej()}})}).catch(function(){})} // hafızaya yazılamasa da bellekteki kopya yeter
+function imgGet(id){if(MEMIMG[id])return Promise.resolve(MEMIMG[id]);return new Promise(function(res){if(!idb)return res(null);try{var q=idb.transaction("img").objectStore("img").get(id);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}})
   .then(function(v){if(!v)return null;
     if(v.b&&v.t)return v.b.byteLength?new Blob([v.b],{type:v.t}):null;
     // eski kayıt: Blob olarak saklanmış; okunabiliyorsa yeni biçime taşı, okunamıyorsa yok say
@@ -1079,7 +1081,7 @@ function openBoard(e,t,chosen){
   ctl.append(C.prev,C.play,C.next,C.n,C.sp,C.voice,C.vnote,C.gbox);
   var qb={};
   function ready(sc){TB.base=sc.v>=2?qb:null;TB.steps=sc.adimlar;TB.L=tbLayout(sc);title.textContent=sc.baslik||"Tahtada anlatım";TB.ctl=C;TB.i=0;TB.end=false;TB.playing=false;
-    tbClear();tbCap("Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım.");tbUi()}
+    tbClear();tbCap("Hazır. Oynat'a dokun; yazıp çizerek anlatmaya başlayayım. "+sc.adimlar.length+" adım."+(STORE_OK?"":" Not: bu sayfa hafızası kapalı bir tarayıcıda açıldı (büyük ihtimalle Claude uygulamasının içinde). Anlatım çalışır ama Gemini anahtarı burada hatırlanmaz; kalıcı olsun diye sayfayı Safari'de aç."));tbUi()}
   function msg(t,retry){box.textContent="";var m=h("div",{class:"tb-msg"},h("p",{text:t}));if(retry)m.append(h("button",{class:"btn",type:"button",onclick:gen,text:"Tekrar dene"}));box.append(m)}
   function gen(){
     if(!S.sample){msg("Bu görünümde Claude'a ulaşılamıyor, yeni anlatım hazırlanamıyor.");return}
