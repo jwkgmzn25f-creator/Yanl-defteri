@@ -1,27 +1,22 @@
-# Yanlış Defteri
+# Yanlış Defteri – Ses Sitesi
 
-Yanlış yaptığın soruları kaydeden, hatanın türünü teşhis eden, aynı kazanımı ölçen **ikiz sorularla** aralıklı tekrar yaptıran ve soruyu **tahtada sesli** anlatan tek dosyalık web uygulaması.
+Claude'daki **Yanlış Defteri**'nin ses sitesi. Sorular Claude'daki defterde eklenir ve çözülür; bu site, Claude'un hazırladığı tahta anlatımını **Gemini'nin doğal sesiyle** oynatır.
 
-## Kullanım
+## Akış
 
-1. `index.html`'i tarayıcıda aç (ya da GitHub Pages adresinden gir).
-2. **Ayarlar ve yedek** bölümüne ücretsiz Gemini anahtarını yapıştır ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
-3. Yanlış yaptığın soruyu fotoğrafla ya da yaz, **Teşhis et**'e bas.
+1. Soruyu Claude'daki Yanlış Defteri'ne at (fotoğrafla ya da yazarak).
+2. Claude soruyu çözer, teşhis eder ve sesli anlatımı arka planda hazırlar.
+3. **🔊 Sitede sesli anlat** düğmesine dokun. Bu site açılır, soru tahtaya gelir.
+4. **Oynat**'a dokun. Claude, sorunun fotoğrafının **üstünde** işaretleyip yazarak çözer; Gemini sesi anlatır.
 
-Anahtar olmadan da soruları **teşhissiz kart** olarak ekleyip tekrar edebilirsin.
+## İlk kurulum
 
-## Özellikler
+Bu sitede **Ayarlar ve yedek › Gemini anahtarı** alanına ücretsiz anahtarını yapıştır ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)). **Sesi dene** ile kontrol et.
 
-- **Teşhis:** çözüm adımları, hata türü (bilgi eksiği, kavram karıştırma, işlem hatası, dikkat hatası, soruyu yanlış okuma) ve tek cümlelik kural
-- **İkiz sorular:** aynı zorlukta ve bir adım zor sorular; şekil, grafik ve tablo desteği
-- **Aralıklı tekrar:** 1, 3, 7, 16 ve 35 gün; günlük hedef
-- **Kök neden merdiveni:** ikiz soruda takılınca bir basamak daha temel beceriye iner
-- **Tahtada anlatım:** adım adım yazıp çizen, Gemini doğal sesiyle konuşan anlatım (ses cihaza kaydedilir)
-- **Hata haritası, kural kâğıdı ve haftalık koç notu**
-- **Yedek al / yükle:** JSON dosyası, istersen fotoğraflarla birlikte
+- Her anlatımın sesi tek istekte hazırlanır ve cihaza kaydedilir; tekrar dinlemek kota harcamaz.
+- Gemini'nin ses modeli değişirse site, anahtarın erişebildiği ses modellerinden uygun olanı kendisi bulur.
+- Gemini'ye ulaşılamazsa anlatım cihazın Türkçe sesiyle devam eder.
 
 ## Gizlilik
 
-Defter, fotoğraflar ve Gemini anahtarı yalnızca bu cihazda (localStorage ve IndexedDB) saklanır. Sorular yalnızca teşhis için Gemini'ye gönderilir.
-
-Uygulama Claude içinde açılırsa Claude'u, dışarıda ise Gemini anahtarını kullanır.
+Defter, fotoğraflar ve Gemini anahtarı yalnızca bu cihazda saklanır. Gemini'ye yalnızca anlatımın okunacak metni gönderilir.
