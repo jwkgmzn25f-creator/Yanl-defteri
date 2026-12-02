@@ -976,10 +976,18 @@ function tbClear(){
   if(window.ResizeObserver&&!TB.box._ro){TB.box._ro=new ResizeObserver(function(){try{tbFit()}catch(x){}});TB.box._ro.observe(TB.box)} // altyazı uzayıp kutu küçülünce yeniden sığdır
   if(TB.base&&TB.base.sekil){var f0=TB.fast,R0=rnd(7);TB.fast=true;baseOps(TB.base.sekil).forEach(function(o){tbOp(o,R0).forEach(function(q){q.f(1)})});TB.fast=f0;penAt(0,0,false)}
 }
-function runStep(i,my,budget){
-  if(budget>0){var st0=TB.steps[i],R0=rnd(i*97+13),all=[];st0.ops.forEach(function(o){all=all.concat(tbOp(o,R0))});var tot=0;all.forEach(function(q){tot+=q.d||0});
-    var kk=Math.max(0.3,Math.min(8,budget*1000*0.95/(tot||1))),ch=Promise.resolve(); // söylerken yaz: ne öne geç ne geride kal
-    all.forEach(function(q){ch=ch.then(function(){if(my!==TB.run)return;if(q.el)seen(q.el);return tween((q.d||0)*kk,q.f)})});return ch.then(function(){penAt(0,0,false)})}
+function tbProg(pr){ // sesin metinde nerede olduğu (0-1): kelime sinyali varsa ondan, yoksa sesin başladığı andan geçen süreden
+  var now=performance.now();if(pr.b!=null)return Math.min(1,pr.b+0.04);var s=pr.s!=null?pr.s:(now-pr.c>1500?pr.c+1500:null);return s==null?-1:(now-s)/(pr.est*1000)} // -1: ses henüz başlamadı
+function runStep(i,my,budget,prog){
+  if(budget>0){ // sese bağlı yazı: her parça, ses metnin o kısmına gelince başlar; ses önde giderse yazı hızlanıp yetişir, asla sesin önüne geçmez
+    var st0=TB.steps[i],R0=rnd(i*97+13),all=[];st0.ops.forEach(function(o){all=all.concat(tbOp(o,R0))});var tot=0;all.forEach(function(q){tot+=q.d||0});tot=tot||1;
+    var cum=0,starts=all.map(function(q){var s0=cum/tot;cum+=q.d||0;return s0}),T0=performance.now(),ch=Promise.resolve();
+    var P=prog||function(){return (performance.now()-T0)/(budget*1000)};
+    var Ts=null,dur=function(){var p=P(),n=performance.now();return Ts!=null&&p>0.12?(n-Ts)/p:budget*1000}; // sesin gerçekte ölçülen hızıyla adımın toplam süresi
+    all.forEach(function(q,j){ch=ch.then(function(){return new Promise(function(go){(function w(){if(my!==TB.run)return go();var p=P();if(p>=0&&Ts==null)Ts=performance.now();if(p>=0&&!(p<starts[j]-0.005))go();else setTimeout(w,30)})()})})
+      .then(function(){if(my!==TB.run)return;if(q.el)seen(q.el);var p=Math.max(0,Math.min(1,P()||0)),end=starts[j]+(q.d||0)/tot,left=Math.max(0.03,end-p);
+        return tween(Math.max(110,Math.min((q.d||0)*4,left*dur()*0.97)),q.f)})});
+    return ch.then(function(){penAt(0,0,false)})}
 var st=TB.steps[i],R=rnd(i*97+13),chain=Promise.resolve();
   st.ops.forEach(function(o){chain=chain.then(function(){if(my!==TB.run&&!TB.fast)return;var segs=tbOp(o,R),c2=Promise.resolve();
     segs.forEach(function(s){c2=c2.then(function(){if(s.el)seen(s.el);return tween(s.d/TB.sp,s.f)})});return c2.then(function(){return tween(TB.fast?0:120/TB.sp,function(){})})})});
@@ -991,11 +999,12 @@ function spoken(s){return s.replace(/²/g," kare ").replace(/³/g," küp ").repl
   .replace(/≠/g," eşit değil ").replace(/[×·]/g," çarpı ").replace(/÷/g," bölü ").replace(/(\d)\s*\/\s*(\d)/g,"$1 bölü $2").replace(/=/g," eşittir ").replace(/(\d|\s)[−-](\s*\d)/g,"$1 eksi $2").replace(/−/g," eksi ").replace(/\s+/g," ")}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function sayDevice(t,my){var useV=TB.voiceOn&&window.speechSynthesis&&VO.list.length;
-  if(!useV)return wait(Math.max(1400,t.length*62/TB.sp));
+  if(!useV){if(TB.pr)TB.pr.s=performance.now();return wait(Math.max(1400,t.length*62/TB.sp))}
   return new Promise(function(res){if(my!==TB.run)return res();var done=false,to;function fin(){if(!done){done=true;clearTimeout(to);res()}}
-    try{var u=new SpeechSynthesisUtterance(spoken(t));u.lang="tr-TR";if(VO.voice)u.voice=VO.voice;u.rate=Math.min(1.6,TB.sp);u.pitch=1;u.onend=u.onerror=fin;
+    try{var u=new SpeechSynthesisUtterance(spoken(t));u.lang="tr-TR";if(VO.voice)u.voice=VO.voice;u.rate=Math.min(1.6,TB.sp);u.pitch=1;u.onend=u.onerror=fin;u.onstart=function(){if(TB.pr&&TB.pr.s==null)TB.pr.s=performance.now()};u.onboundary=function(ev){if(TB.pr&&ev&&ev.charIndex!=null)TB.pr.b=ev.charIndex/Math.max(1,TB.pr.len)}; // ses başlayınca ve her kelimede yazıya haber ver
       to=setTimeout(fin,4000+t.length*110/TB.sp);speechSynthesis.speak(u)}catch(x){fin()}})}
 function say(t,my){if(!t)return wait(500);
+  if(TB.pr&&!(TB.voiceOn&&window.speechSynthesis&&VO.list.length&&!(TB.claude&&TB.tts)&&!(typeof gemOn==="function"&&gemOn()&&!GEM.failK)))TB.pr.s=performance.now(); // cihaz sesi dışındaki sesler: hemen başlar
   if(gemOn()&&!GEM.failK)return gemSay(TB.i,t,my);
   if(TB.voiceOn&&TB.claude&&TB.tts){try{TB.tts.setRate(Math.max(0.7,Math.min(1.5,TB.sp)))}catch(x){}
     return TB.tts.speak(spoken(t),{language:"tr"}).catch(function(err){if(my!==TB.run||(err&&err.code==="viewer_stopped"))return;
@@ -1175,13 +1184,14 @@ function tbGo(i){var rs=TB.resume,my=++TB.run;hush();TB.resume=rs;drawUpTo(i);TB
   if(gemOn()&&!GEM.failK&&GEM.cur&&GEM.cur.k===gemKey()&&!GEM.noEl)return tbPlayGem(i);
   (function loop(){if(my!==TB.run)return;if(TB.i>=TB.steps.length){TB.i=TB.steps.length-1;TB.playing=false;TB.end=true;tbCap("Anlatım bitti. İstersen adımlara geri dönüp tekrar dinleyebilirsin.");return tbUi()}
     var st=TB.steps[TB.i];tbCap(st.soz);tbUi();
-    Promise.all([runStep(TB.i,my,st.soz?spoken(st.soz).length*0.07/(TB.sp||1):0),say(st.soz,my)]).then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
+    (function(){var ln=spoken(st.soz||"").length,pr=TB.pr={c:performance.now(),s:null,b:null,len:ln,est:Math.max(1.2,ln*0.072/(TB.sp||1))};
+      return Promise.all([runStep(TB.i,my,st.soz?pr.est:0,function(){return tbProg(pr)}),say(st.soz,my)])})().then(function(){if(my!==TB.run)return;TB.i++;setTimeout(loop,320)})})();
 }
 function gemStarts(){var c=GEM.cur,s=[],last=0;for(var k=0;k<TB.steps.length;k++){var sg=c.segs[k];if(sg){s[k]=sg[0];last=sg[1]}else s[k]=c.partial&&k>=c.next?1e9:last}return s}
 function tbPlayGem(i){ // video gibi: tek ses dosyası kesintisiz çalar, adımlar sesin zamanına göre çizilir
   var c=GEM.cur,el=gemEl(),u=gemWav(c),st=gemStarts(),n=TB.steps.length,tok=++TB.aud,at=TB.resume&&TB.resume.i===i?TB.resume.t:st[i];TB.resume=null;
   TB.playing=true;TB.end=false;
-  function enter(k,anim){TB.i=k;TB.run++;drawUpTo(k);tbCap(TB.steps[k].soz);tbUi();if(anim){var sk=c.segs[k],bud=sk?(sk[1]-sk[0])/Math.max(0.5,el.playbackRate||1):0;runStep(k,TB.run,bud)}else{TB.run++;drawUpTo(k+1)}}
+  function enter(k,anim){TB.i=k;TB.run++;drawUpTo(k);tbCap(TB.steps[k].soz);tbUi();if(anim){var sk=c.segs[k],bud=sk?(sk[1]-sk[0])/Math.max(0.5,el.playbackRate||1):0;runStep(k,TB.run,bud,sk?function(){return (el.currentTime-sk[0])/Math.max(0.2,sk[1]-sk[0])}:null)}else{TB.run++;drawUpTo(k+1)}}
   function stop(){if(tok===TB.aud){TB.aud++;try{TB.resume={i:TB.i,t:el.currentTime}}catch(x){}}try{el.pause()}catch(x){}}
   function fin(){if(tok!==TB.aud)return;
     if(c.partial){var t2=++TB.aud,nx=c.next;GEM.elStop=function(){TB.aud++}; // ilk parça bitti: sesin devamına geç
