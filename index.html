@@ -742,6 +742,7 @@ function pc(v){v=num(v);return v==null?null:Math.max(0,Math.min(100,v))}
 function pcx(v){v=num(v);return v==null?null:Math.max(0,Math.min(150,v))} // x: 0-100 fotoğraf, 100-150 sağ kenar şeridi
 function cleanBoard(r,base,foto){
   if(!r||!Array.isArray(r.adimlar))return null;var nm={},ids={},steps=[],fn={};
+  if(foto)r.adimlar.slice(0,18).forEach(function(st){arr(st&&st.ciz,10).forEach(function(o){if(o&&o.t==="foto_nokta"&&o.ad!=null)fn[str(o.ad,6)]=1})}); // köşe adı sonra tanımlansa da çizgi atlanmasın
   if(base&&base.sekil)base.sekil.noktalar.forEach(function(q){nm[q.ad]=1});
   r.adimlar.slice(0,18).forEach(function(st){if(!st||typeof st!=="object")return;var ops=[];
     arr(st.ciz,10).forEach(function(o){if(!o||typeof o!=="object")return;var t=o.t,x=num(o.x),y=num(o.y),a=str(o.a,6),b=str(o.b,6);
@@ -944,13 +945,13 @@ function tbClear(){
   if((L.fig||L.img||L.q)&&TB.steps.some(function(st){return st.ops.some(function(o){return o.t==="yaz"})})){var sep=sv("line",{x1:30,x2:L.W-30,y1:L.top-4,y2:L.top-4,"stroke-width":2,"stroke-dasharray":"2 10","stroke-linecap":"round"});sep.style.stroke="var(--rule)";s.appendChild(sep)}
   TB.g=sv("g",{});s.appendChild(TB.g);TB.pen=sv("g",{});var pc=sv("circle",{r:7});pc.style.fill="var(--red)";var pr=sv("circle",{r:14,fill:"none","stroke-width":2});pr.style.stroke="var(--red)";pr.style.opacity=0.35;
   TB.pen.appendChild(pr);TB.pen.appendChild(pc);TB.pen.style.opacity=0;TB.pen.style.transition="opacity .2s";s.appendChild(TB.pen);
-  TB.P={};TB.E={};TB.ids={};TB.M=[];TB.FN={};TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;tbFit();
+  TB.P={};TB.E={};TB.ids={};TB.M=[];TB.FN={};(TB.steps||[]).forEach(function(st){st.ops.forEach(function(o){if(o.t==="foto_nokta")TB.FN[o.ad]=(TB.ANC&&TB.ANC[o.ad])||[o.x,o.y]})});TB.box.textContent="";TB.box.appendChild(s);TB.svg=s;tbFit();
   if(window.ResizeObserver&&!TB.box._ro){TB.box._ro=new ResizeObserver(function(){try{tbFit()}catch(x){}});TB.box._ro.observe(TB.box)} // altyazı uzayıp kutu küçülünce yeniden sığdır
   if(TB.base&&TB.base.sekil){var f0=TB.fast,R0=rnd(7);TB.fast=true;baseOps(TB.base.sekil).forEach(function(o){tbOp(o,R0).forEach(function(q){q.f(1)})});TB.fast=f0;penAt(0,0,false)}
 }
 function runStep(i,my,budget){
   if(budget>0){var st0=TB.steps[i],R0=rnd(i*97+13),all=[];st0.ops.forEach(function(o){all=all.concat(tbOp(o,R0))});var tot=0;all.forEach(function(q){tot+=q.d||0});
-    var kk=Math.max(0.3,Math.min(2.5,budget*1000*0.85/(tot||1))),ch=Promise.resolve(); // söylerken yaz: ne öne geç ne geride kal
+    var kk=Math.max(0.3,Math.min(8,budget*1000*0.95/(tot||1))),ch=Promise.resolve(); // söylerken yaz: ne öne geç ne geride kal
     all.forEach(function(q){ch=ch.then(function(){if(my!==TB.run)return;if(q.el)seen(q.el);return tween((q.d||0)*kk,q.f)})});return ch.then(function(){penAt(0,0,false)})}
 var st=TB.steps[i],R=rnd(i*97+13),chain=Promise.resolve();
   st.ops.forEach(function(o){chain=chain.then(function(){if(my!==TB.run&&!TB.fast)return;var segs=tbOp(o,R),c2=Promise.resolve();
@@ -994,25 +995,26 @@ function gemUnlock(){ // iPad'de ses ancak dokunuşla açılır: ses öğesini v
   try{if(!GEM.ctx)GEM.ctx=new (window.AudioContext||window.webkitAudioContext)();if(GEM.ctx.state==="suspended")GEM.ctx.resume();
     var b=GEM.ctx.createBuffer(1,1,22050),s=GEM.ctx.createBufferSource();s.buffer=b;s.connect(GEM.ctx.destination);s.start(0)}catch(x){}}
 /* sessizliklere göre adımlara böl */
-function gemSplit(pcm,rate,parts){ // sesi adımlara böl: metin uzunluğuna göre beklenen yerlere en yakın, en belirgin sessizlikler
+function gemSplit(pcm,rate,parts){ // sesi adımlara böl: baştaki fazladan konuşmayı atla, beklenen yerlere en yakın belirgin sessizlikleri seç
   var idx=[];parts.forEach(function(p,i){if(p)idx.push(i)});var n=idx.length,len=pcm.length,fr=Math.round(rate*0.02),E=[],i,j,k;
   for(i=0;i+fr<=len;i+=fr){var s=0;for(j=i;j<i+fr;j++)s+=pcm[j]*pcm[j];E.push(Math.sqrt(s/fr))}
   var sorted=E.slice().sort(function(a,b){return a-b}),p90=sorted[Math.floor(sorted.length*0.9)]||0.1,thr=Math.max(0.004,p90*0.08);
   var first=0,last=E.length-1;while(first<E.length&&E[first]<thr)first++;while(last>0&&E[last]<thr)last--;
-  var t0=first*0.02,t1=(last+1)*0.02,cand=[],st=-1;
-  for(k=first;k<=last+1;k++){var sil=k<=last&&E[k]<thr;if(sil){if(st<0)st=k}else if(st>=0){if(k-st>=8)cand.push({m:(st+k)/2*0.02,l:(k-st)*0.02});st=-1}}
-  var lens=idx.map(function(i){return parts[i].length}),tot=0,acc=0,exp=[];lens.forEach(function(x){tot+=x});
-  for(i=0;i<n-1;i++){acc+=lens[i];exp.push(t0+(t1-t0)*acc/tot)}
-  var cuts=[],sig=Math.max(0.6,(t1-t0)/Math.max(1,n)*0.5),M=cand.length;
-  if(n>1&&M>=n-1){ // dinamik programlama: sıralı n-1 kesim, sessizlik uzunluğu + beklenen yere yakınlık
-    var sc=function(a,c){var z=(cand[c].m-exp[a])/sig;return Math.min(cand[c].l,1.6)*2-z*z*0.6},F=[],B=[];
-    for(i=0;i<n-1;i++){F.push(new Float64Array(M).fill(-1e18));B.push(new Int32Array(M).fill(-1));
-      var bestV=-1e18,bestJ=-1;for(j=0;j<M;j++){if(i>0&&j>0&&F[i-1][j-1]>bestV){bestV=F[i-1][j-1];bestJ=j-1}if(i===0)F[0][j]=sc(0,j);else if(bestJ>=0){F[i][j]=bestV+sc(i,j);B[i][j]=bestJ}}}
-    var bj=-1,bv=-1e18;for(j=0;j<M;j++)if(F[n-2][j]>bv){bv=F[n-2][j];bj=j}
-    for(i=n-2;i>=0;i--){cuts[i]=cand[bj].m;bj=B[i][bj]}
-  }else cuts=exp.map(function(e){var b=e,bd=sig;cand.forEach(function(c){if(Math.abs(c.m-e)<bd){bd=Math.abs(c.m-e);b=c.m}});return b});
-  var segs={},prev=Math.max(0,t0-0.05);
-  idx.forEach(function(si,c){var end=c<n-1?cuts[c]:Math.min(len/rate,t1+0.1);segs[si]=[prev,Math.max(prev+0.2,end)];prev=end});
+  var T0=first*0.02,t1=(last+1)*0.02,cand=[],st=-1;
+  for(k=first;k<=last+1;k++){var sil=k<=last&&E[k]<thr;if(sil){if(st<0)st=k}else if(st>=0){if(k-st>=8)cand.push({m:(st+k)/2*0.02,l:(k-st)*0.02,e:k*0.02});st=-1}}
+  var lens=idx.map(function(i){return parts[i].length}),tot=0;lens.forEach(function(x){tot+=x});
+  function solve(t0){var exp=[],acc=0;for(var a=0;a<n-1;a++){acc+=lens[a];exp.push(t0+(t1-t0)*acc/tot)}
+    var C=cand.filter(function(c){return c.m>t0+0.3}),M=C.length,sig=Math.max(0.6,(t1-t0)/Math.max(1,n)*0.5);
+    if(n<2)return {cuts:[],v:0};
+    if(M<n-1)return {cuts:exp.map(function(e){var b=e,bd=sig;C.forEach(function(c){if(Math.abs(c.m-e)<bd){bd=Math.abs(c.m-e);b=c.m}});return b}),v:-1e6};
+    var sc=function(a,c){var z=(C[c].m-exp[a])/sig;return Math.min(C[c].l,1.0)*2-z*z*0.6},F=[],B=[];
+    for(var a2=0;a2<n-1;a2++){F.push(new Float64Array(M).fill(-1e18));B.push(new Int32Array(M).fill(-1));var bv=-1e18,bj=-1;
+      for(var c=0;c<M;c++){if(a2>0&&c>0&&F[a2-1][c-1]>bv){bv=F[a2-1][c-1];bj=c-1}if(a2===0)F[0][c]=sc(0,c);else if(bj>=0){F[a2][c]=bv+sc(a2,c);B[a2][c]=bj}}}
+    var best=-1e18,bi=-1;for(c=0;c<M;c++)if(F[n-2][c]>best){best=F[n-2][c];bi=c}var cuts=[];for(a2=n-2;a2>=0;a2--){cuts[a2]=C[bi].m;bi=B[a2][bi]}return {cuts:cuts,v:best}}
+  var opts=[{t0:T0,pen:0}];cand.forEach(function(c){if(c.e<T0+(t1-T0)*0.35&&c.l>=0.3)opts.push({t0:c.e,pen:0.05*(c.e-T0)})});
+  var win=null;opts.forEach(function(o){var r=solve(o.t0);r.v-=o.pen;r.t0=o.t0;if(!win||r.v>win.v)win=r});
+  var segs={},prev=Math.max(0,win.t0-0.05);
+  idx.forEach(function(si,c){var end=c<n-1?win.cuts[c]:Math.min(len/rate,t1+0.1);segs[si]=[prev,Math.max(prev+0.2,end)];prev=end});
   return segs;
 }
 function b64ToPcm(b64){var bin=atob(b64),n=bin.length>>1,out=new Float32Array(n);for(var i=0;i<n;i++){var v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;out[i]=v/32768}return out}
@@ -1061,10 +1063,9 @@ function gemSqueeze(pcm,rate){ // 0,4 sn'den uzun sessizlikleri kes; kesilen sü
   return {pcm:out.slice(0,o),map:map}}
 function gemPrepare(){
   var k=gemKey();if(GEM.cur&&GEM.cur.k===k)return Promise.resolve(GEM.cur);if(GEM.pend&&GEM.pend.k===k)return GEM.pend.p;
-  var p=audGet(k).then(function(v){if(v){GEM.cur={k:k,pcm:new Float32Array(v.pcm),rate:v.rate,segs:v.segs};return GEM.cur}
+  var p=audGet(k).then(function(v){if(v){var vp=new Float32Array(v.pcm);GEM.cur={k:k,pcm:vp,rate:v.rate,segs:gemSplit(vp,v.rate,gemParts())};return GEM.cur} // kayıtlı seste de bölmeyi yeni yöntemle yeniden yap (kota harcamaz)
     var parts=gemParts(),body=parts.filter(Boolean).map(function(p){return spoken(p)}).join("\n\n");
-    var text="Aşağıdaki metni sıcak, sabırlı ve doğal bir Türk öğretmen gibi, yanındaki öğrenciye anlatır gibi, akıcı ve tane tane Türkçe oku. "+
-      "Her paragrafın sonunda yaklaşık bir saniye tamamen sessiz dur; paragraf içinde uzun durma. Paragrafları atlama, kelime ekleme, başlık okuma.\n\n"+body;
+    var text="Sıcak ve sabırlı bir öğretmen sesiyle, her paragraftan sonra bir saniye durarak oku:\n\n"+body;
     return gemFetch(text).then(function(a){var segs=gemSplit(a.pcm,a.rate,parts),sq=gemSqueeze(a.pcm,a.rate),pq=sq.pcm; // önce böl, sonra boşlukları kes
       Object.keys(segs).forEach(function(q){segs[q]=[sq.map(segs[q][0]),sq.map(segs[q][1])]});
       GEM.cur={k:k,pcm:pq,rate:a.rate,segs:segs};audPut(k,{pcm:pq.buffer.slice(0),rate:a.rate,segs:segs,ts:Date.now()});return GEM.cur})});
@@ -1159,7 +1160,8 @@ function gemPre(){ // tahta açılınca sesi hemen hazırla; Oynat'a basınca be
 function fmtT(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function gemDur(){var c=GEM.cur;return c&&c.k===gemKey()?c.pcm.length/c.rate:0}
 function barUi(t){var c=TB.ctl,d=gemDur();if(!c||!c.bar)return;if(t==null)t=TB.resume?TB.resume.t:TB.end?d:0;c.bar.disabled=!d;c.bar.value=d?Math.round(t/d*1000):0;c.tm.textContent=d?fmtT(t)+" / "+fmtT(d):"--:--"}
-function tbSeek(t){var c=GEM.cur;if(!c||c.k!==gemKey())return;var st=gemStarts(),k=0;for(var q=0;q<st.length;q++)if(st[q]<=t+0.01)k=q;
+function tbSeek(t){var c=GEM.cur;if(!c||c.k!==gemKey())return;var st=gemStarts(),k=0;t=Math.max(t,st[0]||0); // baştaki fazladan konuşmayı (okunan talimat) atla
+  for(var q=0;q<st.length;q++)if(st[q]<=t+0.01)k=q;
   var was=TB.playing;TB.run++;hush();TB.resume={i:k,t:t};TB.i=k;TB.end=false;TB.started=true;TB.playing=false;
   if(was)tbGo(k);else{TB.run++;drawUpTo(k+1);tbCap(TB.steps[k].soz);tbUi()}}
 function tbShow(i){TB.resume=null;TB.run++;hush();TB.playing=false;TB.end=false;i=Math.max(0,Math.min(TB.steps.length-1,i));drawUpTo(i+1);TB.i=i;tbCap(TB.steps[i].soz);tbUi()}
