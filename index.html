@@ -192,6 +192,9 @@ nav a[aria-current=page]{color:var(--pen);border-top-color:var(--pen)}
         <label for="gemKey">Gemini anahtarı<input type="password" id="gemKey" autocomplete="off" placeholder="AIza..."></label>
         <label for="gemVoice">Ses<select id="gemVoice" style="font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:10px;min-height:44px"></select></label>
         <div class="row"><button class="btn line" type="button" id="gemTest">Sesi dene (günlük kotadan 1 istek)</button><span class="small" id="gemNote" role="status"></span></div>
+        <label for="gemFast" style="flex-direction:row;align-items:flex-start;gap:8px;font-weight:500"><input type="checkbox" id="gemFast" style="width:20px;height:20px;margin-top:1px">
+          <span>Hızlı başlangıç: sesi iki parçada iste. Ses birkaç saniyede başlar ama her soru <b>2 istek</b> harcar. Ücretsiz katmanda (günde 10 istek) kapalı tutman önerilir; faturalandırma açıksa aç.</span></label>
+        <p class="small muted">Her yeni anlatım 1 istek harcar. Bir kez dinlenen anlatımın sesi bu cihaza kaydedilir; tekrar dinlemek kota harcamaz. Günlük kota Türkiye saatiyle yaklaşık 11:00'de yenilenir.</p>
       </div>
       <div style="border-top:1px solid var(--rule);padding-top:10px;display:flex;flex-direction:column;gap:8px">
         <h3>Yedek dosyası</h3>
@@ -978,7 +981,7 @@ function hush(){gemStop();try{if(window.speechSynthesis)speechSynthesis.cancel()
 use("tts").then(function(t){if(t){TB.tts=t;var w="";try{w=localStorage.getItem("yd-ses")||""}catch(x){}TB.claude=w===""||w==="__claude";if(TB.ov)tbUi()}});
 /* ---------- Gemini doğal ses: bir anlatımın tüm sesi tek istekte, cihazda saklanır ---------- */
 var GEM={key:"",voice:"Kore",models:["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview","gemini-2.5-pro-preview-tts"],ctx:null,src:null,cur:null,busy:false,err:""};
-try{GEM.key=localStorage.getItem("yd-gem-key")||"";GEM.voice=localStorage.getItem("yd-gem-voice")||"Kore"}catch(x){}
+try{GEM.fast=localStorage.getItem("yd-gem-fast")==="1";GEM.key=localStorage.getItem("yd-gem-key")||"";GEM.voice=localStorage.getItem("yd-gem-voice")||"Kore"}catch(x){}
 var GEM_VOICES=[["Kore","Kore (sıcak kadın öğretmen)"],["Aoede","Aoede (akıcı, enerjik kadın)"],["Leda","Leda (yumuşak kadın)"],["Puck","Puck (samimi erkek)"],["Charon","Charon (sakin erkek)"],["Fenrir","Fenrir (net erkek)"]];
 function gemOn(){return !!GEM.key&&TB.voiceOn&&TB.gem!==false}
 function gemHash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -1077,7 +1080,7 @@ function gemPrepare(){ // hızlı başlangıç: ilk adımların sesi küçük bi
     var parts=gemParts(),n=parts.length,tot=0,acc=0,m=0,ne=parts.filter(Boolean).length;parts.forEach(function(x){tot+=x.length});
     var cA=0;while(m<n&&(acc<tot*0.22||!parts[m]||cA<2)){if(parts[m])cA++;acc+=parts[m].length;m++} // ilk parça en az iki adım
     var save=function(c){GEM.cur=c;audPut(k,{pcm:c.pcm.buffer.slice(0),rate:c.rate,segs:c.segs,ts:Date.now()});return c};
-    if(ne<3||gemLow()||m>=n||!parts.slice(m).some(Boolean)||tot<240)return gemFetch(gemText(parts)).then(function(a){var c=gemChunk(a,parts);c.k=k;return save(c)});
+    if(ne<3||!GEM.fast||gemLow()||m>=n||!parts.slice(m).some(Boolean)||tot<240)return gemFetch(gemText(parts)).then(function(a){var c=gemChunk(a,parts);c.k=k;return save(c)});
     var pA=parts.map(function(x,i){return i<m?x:""}),pB=parts.map(function(x,i){return i>=m?x:""});
     var fA=gemFetch(gemText(pA)).then(function(a){return gemChunk(a,pA)}),fB=gemFetch(gemText(pB)).then(function(b){return gemChunk(b,pB)});
     var full=Promise.all([fA,fB]).then(function(r){var A=r[0],B=r[1];if(A.rate!==B.rate)throw {code:"net",detail:"ses parçaları uyuşmadı"};
@@ -1467,6 +1470,7 @@ $("alan").value=alan;$("alan").addEventListener("change",function(){alan=$("alan
 $("exportBtn").addEventListener("click",exportBackup);
 try{TB.gem=localStorage.getItem("yd-gem-off")==="1"?false:true}catch(x){}
 GEM_VOICES.forEach(function(v){$("gemVoice").append(h("option",{value:v[0],text:v[1]}))});$("gemVoice").value=GEM.voice;$("gemKey").value=GEM.key;
+$("gemFast").checked=!!GEM.fast;$("gemFast").addEventListener("change",function(){GEM.fast=$("gemFast").checked;try{localStorage.setItem("yd-gem-fast",GEM.fast?"1":"0")}catch(x){}});
 $("gemKey").addEventListener("change",function(){GEM.key=$("gemKey").value.trim();GEM.failK=null;gemAll=null;try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}$("gemNote").textContent=GEM.key?"Anahtar kaydedildi.":"Anahtar silindi."});
 $("gemVoice").addEventListener("change",function(){GEM.voice=$("gemVoice").value;GEM.cur=null;GEM.failK=null;try{localStorage.setItem("yd-gem-voice",GEM.voice)}catch(x){}});
 $("gemTest").addEventListener("click",function(){var n=$("gemNote");GEM.key=$("gemKey").value.trim();try{localStorage.setItem("yd-gem-key",GEM.key)}catch(x){}
